@@ -1040,12 +1040,12 @@ document.addEventListener("DOMContentLoaded", () => {
     constructor(cfg) {
       this.cfg = cfg;
       this.state = null;
-      this.etag = null;
       this.subs = new Set();
-      this.timer = null;
+      this.es = null;
+      this.pollTimer = null;
       this.q = Promise.resolve();
-      this.pollMs = 450;
       this.activeCode = null;
+      this.closed = false;
     }
     url(code) {
       const base = `${this.cfg.databaseURL.replace(/\/+$/, "")}/rooms/${encodeURIComponent(code)}.json`;
@@ -1057,38 +1057,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (this.state) fn(this.state);
       return () => this.subs.delete(fn);
     }
-    async fetchRoom(code) {
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
-      try {
-        const res = await fetch(this.url(code), {
-          cache: "no-store",
-          signal: ctrl ? ctrl.signal : undefined
-        });
-        if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules or token");
-        if (!res.ok) throw new Error(`Firebase read ${res.status}`);
-        const data = await res.json();
-        return { data, etag: null };
-      } finally {
-        if (timer) clearTimeout(timer);
-      }
-    }
-    async createRoom(code, host) {
-      const norm = String(code || "").trim().toUpperCase();
-      const initial = EKRules.createRoom(norm, host);
-      const res = await fetch(this.url(norm), {
-        method: "PUT",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(initial)
-      });
-      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
-      if (!res.ok) throw new Error(`Firebase write ${res.status}`);
-      this.activeCode = norm;
-      this.state = initial;
-      this.startPoll(norm);
-      for (const fn of this.subs) fn(initial);
-      return initial;
+    emit(room) {
+      if (!room) return;
+      this.state = room;
+      for (const s of this.subs) s(room);
     }
     normalizeRoom(norm, data) {
       if (!data || typeof data !== "object") return null;
@@ -1108,14 +1080,47 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       return room;
     }
+    async fetchRoom(code) {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 3000) : null;
+      try {
+        const res = await fetch(this.url(code), {
+          cache: "no-store",
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules or token");
+        if (!res.ok) throw new Error(`Firebase read ${res.status}`);
+        const data = await res.json();
+        return { data: this.normalizeRoom(code, data), etag: null };
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    async createRoom(code, host) {
+      const norm = String(code || "").trim().toUpperCase();
+      const initial = EKRules.createRoom(norm, host);
+      this.activeCode = norm;
+      this.emit(initial);
+      const res = await fetch(this.url(norm), {
+        method: "PUT",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(initial)
+      });
+      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
+      if (!res.ok) throw new Error(`Firebase write ${res.status}`);
+      this.startStream(norm);
+      return initial;
+    }
     async joinRoom(code, player) {
       const norm = String(code || "").trim().toUpperCase();
-      const { data } = await this.fetchRoom(norm);
-      if (!data) throw new Error("Room not found");
-      const room = this.normalizeRoom(norm, data);
+      const { data: room } = await this.fetchRoom(norm);
+      if (!room) throw new Error("Room not found");
+      this.activeCode = norm;
       if (!room.players.some(p => p.id === player.id)) {
         room.players = [...room.players, player];
         room.version = (room.version || 1) + 1;
+        this.emit(room);
         const res = await fetch(this.url(norm), {
           method: "PUT",
           cache: "no-store",
@@ -1124,83 +1129,103 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
         if (!res.ok) throw new Error(`Firebase join ${res.status}`);
+      } else {
+        this.emit(room);
       }
-      this.activeCode = norm;
-      this.state = room;
-      this.startPoll(norm);
-      for (const fn of this.subs) fn(this.state);
-      return this.state;
+      this.startStream(norm);
+      return room;
     }
     async mutate(fn) {
       const prev = this.state;
       const code = prev?.code || this.activeCode;
-      if (!code) return;
+      if (!code || !prev) return;
+      let optimistic;
+      try {
+        optimistic = fn(prev);
+      } catch (e) {
+        toast(e.message);
+        return this.state;
+      }
+      if (!optimistic) return this.state;
+      this.emit(optimistic);
       this.q = this.q.then(async () => {
-        for (let attempt = 0; attempt < 5; attempt++) {
-          let freshData = null;
-          try {
-            const fetched = await this.fetchRoom(code);
-            freshData = fetched.data;
-          } catch (e) {
-            if (attempt === 4) throw e;
-            await new Promise(r => setTimeout(r, 120 * (attempt + 1)));
-            continue;
-          }
-          const base = this.normalizeRoom(code, freshData) || this.state;
-          if (!base) return null;
-          let next;
-          try {
-            next = fn(base);
-          } catch (e) {
-            toast(e.message);
-            return this.state;
-          }
-          if (!next) return this.state;
-          const res = await fetch(this.url(code), {
-            method: "PUT",
-            cache: "no-store",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(next)
-          });
-          if (res.ok) {
-            this.state = next;
-            for (const s of this.subs) s(next);
-            return next;
-          }
-          if (res.status === 401 || res.status === 403) {
-            clearInterval(this.timer);
-            throw new Error("Firebase 401/403: check Rules");
-          }
-          await new Promise(r => setTimeout(r, 90 + Math.floor(Math.random() * 160)));
+        const res = await fetch(this.url(code), {
+          method: "PUT",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(optimistic)
+        });
+        if (res.status === 401 || res.status === 403) {
+          this.stopStream();
+          throw new Error("Firebase 401/403: check Rules");
         }
-        throw new Error("Sync retry limit reached");
+        if (!res.ok) throw new Error(`Sync error ${res.status}`);
+        return optimistic;
       }).catch(err => {
         toast(err.message);
+        this.fetchRoom(code).then(({ data }) => { if (data) this.emit(data); }).catch(() => {});
         return this.state;
       });
       return this.q;
     }
-    startPoll(code) {
-      clearInterval(this.timer);
+    stopStream() {
+      this.closed = true;
+      if (this.es) { try { this.es.close(); } catch {} this.es = null; }
+      clearInterval(this.pollTimer);
+    }
+    startStream(code) {
+      this.stopStream();
+      this.closed = false;
       const norm = String(code || "").trim().toUpperCase();
-      this.timer = setInterval(async () => {
+      if (typeof EventSource !== "undefined") {
+        try {
+          const es = new EventSource(this.url(norm));
+          this.es = es;
+          const handleEvent = (ev) => {
+            try {
+              const payload = JSON.parse(ev.data);
+              if (!payload || payload.data === undefined) return;
+              if (payload.path === "/" && payload.data && typeof payload.data === "object") {
+                const normRoom = this.normalizeRoom(norm, payload.data);
+                if (!normRoom) return;
+                const curVer = this.state?.version || 0;
+                const nextVer = normRoom.version || 0;
+                if (!this.state || nextVer >= curVer || normRoom.players.length !== this.state.players.length || normRoom.phase !== this.state.phase) {
+                  this.emit(normRoom);
+                }
+              }
+            } catch {}
+          };
+          es.addEventListener("put", handleEvent);
+          es.addEventListener("patch", () => {
+            this.fetchRoom(norm).then(({ data }) => { if (data) this.emit(data); }).catch(() => {});
+          });
+          es.onerror = () => {
+            if (this.closed) return;
+            try { es.close(); } catch {}
+            this.es = null;
+            this.startFallbackPoll(norm);
+          };
+          return;
+        } catch {}
+      }
+      this.startFallbackPoll(norm);
+    }
+    startFallbackPoll(norm) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = setInterval(async () => {
         try {
           const { data } = await this.fetchRoom(norm);
-          const normRoom = this.normalizeRoom(norm, data);
-          if (!normRoom) return;
-          data = normRoom;
+          if (!data) return;
           const curVer = this.state?.version || 0;
           const nextVer = data.version || 0;
-          const curPlayers = this.state?.players?.length || 0;
-          const nextPlayers = data.players?.length || 0;
-          if (!this.state || nextVer !== curVer || nextPlayers !== curPlayers || data.phase !== this.state.phase) {
-            this.state = data;
-            for (const s of this.subs) s(data);
+          if (!this.state || nextVer > curVer || data.players.length !== this.state.players.length || data.phase !== this.state.phase) {
+            this.emit(data);
           }
         } catch (err) {
-          if (String(err.message).includes("401/403")) clearInterval(this.timer);
+          if (String(err.message).includes("401/403")) this.stopStream();
         }
-      }, this.pollMs);
+      }, 1500);
     }
   }
 
