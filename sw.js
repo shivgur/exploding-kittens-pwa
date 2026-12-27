@@ -1,4 +1,4 @@
-const CACHE_NAME = "ek-party-pwa-v15";
+const CACHE_NAME = "ek-party-pwa-v17";
 const ASSETS = [
   "./",
   "./index.html",
