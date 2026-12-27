@@ -6,288 +6,243 @@
   <meta name="theme-color" content="#14090e" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon.png" />
-
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Exploding Kittens — Party PWA</title>
+  <title>Exploding Kittens 2 — Party PWA</title>
   <style>
     :root {
-      --bg-top: #2b1119;
-      --bg-bot: #11080c;
+      --bg-top: #34111d;
+      --bg-bot: #12070c;
       --panel: #fbf6ec;
-      --panel-2: #f1e4ce;
-      --ink: #171317;
-      --muted: #6c5d64;
-      --crimson: #ff4733;
-      --gold: #ffcf33;
-      --cyan: #2ec4f6;
-      --mint: #22c55e;
+      --panel-2: #f1e3c8;
+      --ink: #171216;
+      --muted: #6c5b63;
+      --crimson: #ff422e;
+      --gold: #ffce29;
+      --cyan: #2bc4f6;
+      --mint: #1fc45d;
+      --purple: #9b51e0;
       --line: 3px solid var(--ink);
-      --shadow: 0 4px 0 var(--ink);
+      --shadow: 0 5px 0 var(--ink);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      min-height: 100dvh;
-      overflow: hidden;
+      margin: 0; width: 100%; height: 100%; min-height: 100dvh; overflow: hidden;
       color: var(--ink);
       font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 50% 15%, rgba(255,71,51,0.3), transparent 54%),
+        radial-gradient(circle at 50% 22%, rgba(255,66,46,0.34), transparent 56%),
+        radial-gradient(circle at 80% 80%, rgba(255,206,41,0.14), transparent 45%),
         linear-gradient(180deg, var(--bg-top), var(--bg-bot));
     }
     button, input, select { font: inherit; color: inherit; touch-action: manipulation; }
 
     #errBanner {
-      display: none;
-      background: #dc2626;
-      color: #fff;
-      font-size: 0.78rem;
-      font-weight: 800;
-      padding: 6px 10px;
-      border-radius: 10px;
-      border: 2px solid #fff;
-      word-break: break-word;
+      display: none; background: #dc2626; color: #fff; font-size: 0.78rem; font-weight: 800;
+      padding: 6px 10px; border-radius: 10px; border: 2px solid #fff; word-break: break-word;
     }
 
     .app {
-      width: 100%;
-      height: 100dvh;
-      max-width: 980px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 8px);
+      width: 100%; height: 100dvh; max-width: 1020px; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 7px;
+      padding: calc(env(safe-area-inset-top) + 6px) 9px calc(env(safe-area-inset-bottom) + 7px);
       overflow: hidden;
     }
 
     .topbar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: var(--panel);
-      border: var(--line);
-      border-radius: 18px;
-      padding: 6px 9px;
-      box-shadow: var(--shadow);
-      min-width: 0;
-      flex-wrap: nowrap;
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--panel); border: var(--line); border-radius: 17px; padding: 6px 9px;
+      box-shadow: 0 4px 0 var(--ink); flex-wrap: nowrap;
     }
     .brand { display: flex; align-items: center; gap: 6px; font-weight: 950; font-size: 0.94rem; min-width: 0; flex: 1; overflow: hidden; }
     .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pill {
-      border: 2px solid var(--ink);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.66rem;
-      font-weight: 900;
-      background: var(--gold);
-      flex-shrink: 0;
+      border: 2px solid var(--ink); border-radius: 999px; padding: 2px 8px;
+      font-size: 0.65rem; font-weight: 900; background: var(--gold); flex-shrink: 0;
     }
     .actions { display: flex; gap: 4px; flex-shrink: 0; }
 
     .btn {
-      border: var(--line);
-      border-radius: 13px;
-      padding: 10px 12px;
-      font-weight: 900;
-      font-size: 0.88rem;
-      background: var(--gold);
-      box-shadow: 0 3px 0 var(--ink);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      user-select: none;
+      border: var(--line); border-radius: 13px; padding: 9px 12px; font-weight: 900; font-size: 0.86rem;
+      background: var(--gold); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; user-select: none;
+      transition: transform 0.08s ease;
     }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
     .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
     .btn.primary { background: var(--crimson); color: #fff; }
     .btn.cyan { background: var(--cyan); }
     .btn.ok { background: var(--mint); color: #fff; }
     .btn.ghost { background: #fff; }
-    .btn.sm { padding: 5px 8px; font-size: 0.74rem; border-radius: 10px; }
+    .btn.sm { padding: 5px 8px; font-size: 0.72rem; border-radius: 10px; border-width: 2.5px; }
 
-    .home {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      overflow-y: auto;
-    }
-    .card-box {
-      background: var(--panel);
-      border: var(--line);
-      border-radius: 22px;
-      padding: 14px;
-      box-shadow: var(--shadow);
-    }
+    .home { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .card-box { background: var(--panel); border: var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow); }
     .hero-fill {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      background: linear-gradient(165deg, #fff7e6, #ffe3c4);
+      flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      background: linear-gradient(160deg, #fff9ec 0%, #ffe6c2 100%);
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select {
-      border: var(--line);
-      border-radius: 12px;
-      padding: 9px 11px;
-      background: #fff;
-      font-weight: 800;
-      flex: 1;
-      min-width: 96px;
+      border: var(--line); border-radius: 12px; padding: 9px 11px; background: #fff; font-weight: 800; flex: 1; min-width: 96px;
     }
     .avatar-box {
-      width: 58px; height: 58px;
-      border: var(--line);
-      border-radius: 18px;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      background: var(--gold);
-      flex-shrink: 0;
+      width: 62px; height: 62px; border: var(--line); border-radius: 18px; overflow: hidden;
+      display: grid; place-items: center; background: var(--gold); flex-shrink: 0;
     }
     .avatar-box img, .avatar-box svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-    .sticker-btn {
-      aspect-ratio: 1;
-      border: 2.5px solid var(--ink);
-      border-radius: 14px;
-      background: #fff;
-      padding: 3px;
-      cursor: pointer;
-      overflow: hidden;
-    }
+    .sticker-btn { aspect-ratio: 1; border: 2.5px solid var(--ink); border-radius: 14px; background: #fff; padding: 3px; cursor: pointer; overflow: hidden; }
     .sticker-btn.active { background: var(--gold); outline: 3px solid var(--crimson); }
 
     .quick-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .chip {
-      border: 2px solid var(--ink);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.78rem;
-      font-weight: 900;
-      background: #fff;
-      cursor: pointer;
-    }
+    .chip { border: 2.5px solid var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 900; background: #fff; cursor: pointer; }
     .chip.active { background: var(--gold); }
 
-    .table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    /* GAME TABLE */
+    .table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; position: relative; }
     .seats {
-      flex: 0 0 auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-      gap: 6px;
-      max-height: 132px;
-      overflow-y: auto;
+      flex: 0 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 6px; max-height: 126px; overflow-y: auto;
     }
     .seat {
-      background: var(--panel);
-      border: 2.5px solid var(--ink);
-      border-radius: 13px;
-      padding: 5px 7px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
+      background: var(--panel); border: 2.5px solid var(--ink); border-radius: 13px;
+      padding: 5px 7px; display: flex; align-items: center; gap: 6px; min-width: 0;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    .seat.turn { background: var(--gold); outline: 2.5px solid #fff; }
-    .seat.dead { opacity: 0.45; filter: grayscale(0.8); }
-    .seat-av { width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--ink); overflow: hidden; flex-shrink: 0; background: #fff; }
+    .seat.turn { background: var(--gold); outline: 2.5px solid #fff; transform: translateY(-2px); }
+    .seat.dead { opacity: 0.46; filter: grayscale(0.85); }
+    .seat-av { width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--ink); overflow: hidden; flex-shrink: 0; background: #fff; }
     .seat-av img, .seat-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .seat-meta { min-width: 0; font-size: 0.72rem; font-weight: 900; }
+    .seat-meta { min-width: 0; font-size: 0.71rem; font-weight: 900; }
     .seat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .stage {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(120px, 1fr));
-      gap: 12px;
-      align-content: center;
-      justify-items: center;
+      flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      position: relative;
+    }
+    .piles-row {
+      display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%;
     }
     .pile {
-      width: min(44vw, 178px);
-      aspect-ratio: 3 / 4;
-      border: var(--line);
-      border-radius: 22px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 8px;
-      text-align: center;
+      width: min(41vw, 168px); aspect-ratio: 3 / 4.1; border: var(--line); border-radius: 20px;
+      box-shadow: 0 7px 0 var(--ink); display: flex; flex-direction: column; align-items: center;
+      justify-content: space-between; position: relative; padding: 8px; text-align: center;
+      transition: transform 0.12s ease;
     }
     .pile.draw {
-      cursor: pointer;
-      color: #fff;
-      text-shadow: 0 2px 0 var(--ink);
-      background: repeating-linear-gradient(-45deg,#ff4733,#ff4733 11px,#ff7d4d 11px,#ff7d4d 22px);
+      cursor: pointer; color: #fff; text-shadow: 0 2px 0 var(--ink);
+      background: repeating-linear-gradient(-45deg, #ff422e, #ff422e 11px, #ff713d 11px, #ff713d 22px);
     }
-    .pile.discard { background: var(--panel); color: var(--ink); cursor: default; }
+    .pile.draw:active { transform: translateY(3px) scale(0.98); }
+    .pile.draw.danger { animation: pulseDanger 0.9s infinite alternate; }
+    @keyframes pulseDanger {
+      from { box-shadow: 0 7px 0 var(--ink), 0 0 0 rgba(255,66,46,0); }
+      to   { box-shadow: 0 7px 0 var(--ink), 0 0 22px rgba(255,66,46,0.95); }
+    }
+    .pile.discard { background: var(--panel); color: var(--ink); cursor: default; justify-content: center; }
     .risk {
-      position: absolute; top: 8px; right: 8px;
-      background: var(--ink); color: var(--gold);
-      border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 900;
+      position: absolute; top: -10px; right: -8px; background: var(--ink); color: var(--gold);
+      border: 2.5px solid var(--gold); border-radius: 999px; padding: 3px 9px; font-size: 0.72rem; font-weight: 950;
     }
 
+    /* REACTION BAR */
+    .rx-bar {
+      display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; overflow-x: auto;
+      padding: 2px 4px;
+    }
+    .rx-btn {
+      background: var(--panel); border: 2.5px solid var(--ink); border-radius: 999px;
+      padding: 4px 10px; font-size: 1rem; cursor: pointer; box-shadow: 0 2px 0 var(--ink);
+    }
+    .rx-btn:active { transform: translateY(2px); }
+
+    /* FLOATING REACTION */
+    .rx-float {
+      position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%);
+      font-size: 4rem; z-index: 95; pointer-events: none;
+      animation: floatUp 1.05s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+      text-shadow: 0 4px 0 var(--ink);
+    }
+    @keyframes floatUp {
+      0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.5); }
+      20%  { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -115px) scale(0.95); }
+    }
+
+    /* ILLUSTRATED EK2 CARD */
     .dock {
-      flex: 0 0 auto;
-      background: var(--panel);
-      border: var(--line);
-      border-radius: 22px 22px 18px 18px;
-      padding: 9px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+      flex: 0 0 auto; background: var(--panel); border: var(--line); border-radius: 22px 22px 16px 16px;
+      padding: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
     }
     .hud {
       display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
       background: var(--panel-2); border: 2px solid var(--ink); border-radius: 12px; padding: 5px 8px;
-      font-size: 0.78rem; font-weight: 900;
+      font-size: 0.76rem; font-weight: 900;
     }
-    .hand { display: flex; gap: 8px; overflow-x: auto; padding: 8px 3px 4px; }
-    .card {
-      flex: 0 0 124px; height: 170px; background: #fff; border: 3px solid var(--ink); border-radius: 15px;
-      padding: 6px; display: flex; flex-direction: column; justify-content: space-between;
-      box-shadow: 0 3px 0 var(--ink); cursor: pointer;
-    }
-    .card.sel { transform: translateY(-7px); outline: 3px solid var(--crimson); }
-    .card-art { flex: 1; border: 2px solid var(--ink); border-radius: 10px; display: grid; place-items: center; margin: 4px 0; }
-    .card-ft { background: var(--ink); color: #fff; border-radius: 7px; padding: 2px 5px; font-size: 0.62rem; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hand { display: flex; gap: 9px; overflow-x: auto; padding: 10px 4px 6px; scroll-snap-type: x proximity; }
 
+    .ek-card {
+      flex: 0 0 144px; height: 204px; border: 3px solid var(--ink); border-radius: 16px;
+      padding: 6px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 5px 0 var(--ink); cursor: pointer; position: relative;
+      scroll-snap-align: center;
+      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.14s ease;
+    }
+    .ek-card.sel {
+      transform: translateY(-10px) rotate(-1.5deg);
+      outline: 3.5px solid #fff;
+      box-shadow: 0 10px 0 var(--crimson);
+    }
+    .ek-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .ek-badge {
+      width: 19px; height: 19px; border-radius: 6px; border: 2px solid var(--ink);
+      display: grid; place-items: center; font-size: 0.68rem; font-weight: 950; background: #fff; flex-shrink: 0;
+    }
+    .ek-title {
+      font-size: 0.7rem; font-weight: 950; line-height: 1.05; text-transform: uppercase;
+      letter-spacing: -0.02em; flex: 1; text-align: right; color: var(--ink);
+    }
+    .ek-art {
+      flex: 1; border: 2.5px solid var(--ink); border-radius: 11px; margin: 5px 0 4px;
+      display: grid; place-items: center; overflow: hidden; background: #fff;
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,0.08);
+    }
+    .ek-art svg { width: 100%; height: 100%; display: block; }
+    .ek-quip {
+      font-size: 0.57rem; font-weight: 800; font-style: italic; text-align: center;
+      line-height: 1.15; color: var(--ink); background: rgba(255,255,255,0.82);
+      border-radius: 6px; padding: 2px 4px; margin-bottom: 3px;
+    }
+    .ek-ft {
+      background: var(--ink); color: #fff; border-radius: 7px; padding: 2px 5px;
+      font-size: 0.58rem; font-weight: 900; text-align: center; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.02em;
+    }
+
+    .discard-card-mini { width: 122px; height: 168px; transform: rotate(2deg); pointer-events: none; }
+
+    /* OVERLAYS */
     .overlay {
-      position: fixed; inset: 0; z-index: 80;
-      background: rgba(14,9,12,0.76);
-      display: none; align-items: center; justify-content: center;
-      padding: 12px; pointer-events: none;
+      position: fixed; inset: 0; z-index: 80; background: rgba(14,9,12,0.78);
+      display: none; align-items: center; justify-content: center; padding: 12px; pointer-events: none;
     }
     .overlay.open { display: flex; pointer-events: auto; }
     .sheet {
-      width: min(560px, 100%); max-height: 85dvh; overflow-y: auto;
+      width: min(580px, 100%); max-height: 86dvh; overflow-y: auto;
       background: var(--panel); border: var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow);
     }
-    .chat-list { display: flex; flex-direction: column; gap: 6px; max-height: 45dvh; overflow-y: auto; margin: 8px 0; }
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; justify-items: center; margin: 10px 0;
+    }
+    .chat-list { display: flex; flex-direction: column; gap: 6px; max-height: 44dvh; overflow-y: auto; margin: 8px 0; }
     .chat-msg { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 7px 9px; font-size: 0.82rem; }
     .qa-log {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem; background: #171317; color: #e2e8f0;
-      border-radius: 12px; padding: 10px; max-height: 240px; overflow-y: auto; white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem;
+      background: #171317; color: #e2e8f0; border-radius: 12px; padding: 10px; max-height: 240px; overflow-y: auto; white-space: pre-wrap;
     }
     .toast {
       position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px);
@@ -296,21 +251,199 @@
       font-size: 0.8rem; font-weight: 900; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.16s;
     }
     .toast.show { opacity: 1; }
+
+    /* SCREEN SHAKE ON BOOM */
+    .shake { animation: shakeAnim 0.45s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes shakeAnim {
+      10%, 90% { transform: translate3d(-4px, 0, 0); }
+      20%, 80% { transform: translate3d(6px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+      40%, 60% { transform: translate3d(8px, 0, 0); }
+    }
+  
+    /* === ANIMATED ARCADE / COMIC TABLETOP OVERHAUL === */
+    @keyframes bgFloat {
+      0%   { background-position: 0% 0%, 100% 100%, 0 0; }
+      50%  { background-position: 20% 35%, 80% 65%, 0 0; }
+      100% { background-position: 0% 0%, 100% 100%, 0 0; }
+    }
+    @keyframes marqueePulse {
+      0%, 100% { transform: scale(1) rotate(-1deg); }
+      50%      { transform: scale(1.04) rotate(1deg); }
+    }
+    @keyframes cardDealIn {
+      0%   { opacity: 0; transform: translateY(36px) scale(0.78) rotate(-8deg); }
+      70%  { opacity: 1; transform: translateY(-4px) scale(1.03) rotate(1deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+    }
+    @keyframes shimmerSweep {
+      0%   { left: -75%; }
+      100% { left: 135%; }
+    }
+    @keyframes turnGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,206,41,0.55); }
+      50%      { box-shadow: 0 0 0 3px #fff, 0 0 20px rgba(255,206,41,0.95); }
+    }
+    @keyframes pileBob {
+      0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+      50%      { transform: translateY(-5px) rotate(1deg); }
+    }
+    @keyframes fuseSpark {
+      0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+      50%      { transform: scale(1.22) rotate(12deg); filter: brightness(1.35); }
+    }
+    @keyframes emberRise {
+      0%   { transform: translateY(0) scale(1); opacity: 0.7; }
+      100% { transform: translateY(-105vh) scale(0.2); opacity: 0; }
+    }
+    @keyframes slamIn {
+      0%   { opacity: 0; transform: scale(1.35) rotate(-3deg); }
+      60%  { opacity: 1; transform: scale(0.95) rotate(1deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0); }
+    }
+    @keyframes actionPop {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(-8deg); }
+      20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(2deg); }
+      75%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+      100% { opacity: 0; transform: translate(-50%, -68%) scale(0.9); }
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(rgba(255,255,255,0.05) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(255,66,46,0.06) 2px, transparent 2px);
+      background-size: 26px 26px, 44px 44px;
+      background-position: 0 0, 14px 14px;
+      animation: bgFloat 16s ease-in-out infinite;
+    }
+
+    .app { position: relative; z-index: 2; }
+
+    /* Floating ambient embers */
+    .ember-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
+    }
+    .ember {
+      position: absolute; bottom: -18px; width: 7px; height: 7px; border-radius: 50%;
+      background: radial-gradient(circle, #ffea70 0%, #ff422e 70%, transparent 100%);
+      animation: emberRise linear infinite;
+      opacity: 0;
+    }
+
+    /* Animated hero marquee */
+    .brand span:first-child {
+      display: inline-block;
+      animation: marqueePulse 3.2s ease-in-out infinite;
+    }
+
+    /* Shiny comic buttons */
+    .btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.12s ease;
+    }
+    .btn.primary::after {
+      content: "";
+      position: absolute; top: 0; left: -75%; width: 45%; height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: skewX(-20deg);
+      animation: shimmerSweep 3.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Active seat turn glow */
+    .seat.turn {
+      animation: turnGlow 1.15s ease-in-out infinite;
+      background: linear-gradient(135deg, #ffe066, #ffbe0b);
+    }
+
+    /* Stacked 3D tabletop draw pile */
+    .pile.draw {
+      animation: pileBob 2.8s ease-in-out infinite;
+      box-shadow:
+        -4px 5px 0 #b8291a,
+        -8px 10px 0 #171216,
+        0 8px 18px rgba(0,0,0,0.45);
+    }
+    .pile.draw:hover {
+      animation-play-state: paused;
+      transform: translateY(-4px) scale(1.03) rotate(0deg);
+    }
+    .pile.draw .bomb-hero {
+      font-size: 2.6rem;
+      line-height: 1;
+      display: inline-block;
+      animation: fuseSpark 1.1s ease-in-out infinite;
+    }
+    .pile.draw.danger .bomb-hero {
+      animation: fuseSpark 0.38s ease-in-out infinite;
+    }
+
+    /* Card deal-in animation + glossy sheen on hover/select */
+    .ek-card {
+      animation: cardDealIn 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+      overflow: hidden;
+    }
+    .ek-card::before {
+      content: "";
+      position: absolute; top: -10%; left: -80%; width: 40%; height: 120%;
+      background: linear-gradient(110deg, transparent, rgba(255,255,255,0.55), transparent);
+      transform: skewX(-22deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .ek-card:hover::before, .ek-card.sel::before {
+      opacity: 1;
+      animation: shimmerSweep 0.75s ease forwards;
+    }
+    .ek-card.sel {
+      transform: translateY(-14px) rotate(-2deg) scale(1.05);
+      outline: 3.5px solid #fff;
+      box-shadow: 0 12px 0 var(--crimson), 0 18px 26px rgba(0,0,0,0.45);
+      z-index: 6;
+    }
+
+    /* Comic action banner overlay */
+    .action-banner {
+      position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%);
+      background: var(--gold); color: var(--ink);
+      border: 4px solid var(--ink); border-radius: 18px;
+      padding: 10px 22px; font-size: 1.35rem; font-weight: 950;
+      text-transform: uppercase; letter-spacing: 0.03em;
+      box-shadow: 0 8px 0 var(--ink), 0 14px 32px rgba(0,0,0,0.55);
+      z-index: 98; pointer-events: none; white-space: nowrap;
+      animation: actionPop 1.15s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    }
+    .action-banner.nope { background: #dc2626; color: #fff; }
+    .action-banner.boom { background: #171216; color: #ffce29; border-color: #ff422e; }
+    .action-banner.defuse { background: #1fc45d; color: #fff; }
+
+    /* Modal slam-in */
+    .overlay.open .sheet {
+      animation: slamIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+
   </style>
 </head>
 <body>
-<div class="app">
+<div class="ember-layer" aria-hidden="true"><div class="ember" style="left:5%;animation-duration:5.0s;animation-delay:-0.0s"></div><div class="ember" style="left:16%;animation-duration:6.8s;animation-delay:-1.1s"></div><div class="ember" style="left:27%;animation-duration:8.6s;animation-delay:-2.2s"></div><div class="ember" style="left:38%;animation-duration:10.4s;animation-delay:-3.3s"></div><div class="ember" style="left:49%;animation-duration:12.2s;animation-delay:-4.4s"></div><div class="ember" style="left:60%;animation-duration:5.0s;animation-delay:-5.5s"></div><div class="ember" style="left:71%;animation-duration:6.8s;animation-delay:-6.6s"></div><div class="ember" style="left:82%;animation-duration:8.6s;animation-delay:-7.7s"></div><div class="ember" style="left:93%;animation-duration:10.4s;animation-delay:-8.8s"></div><div class="ember" style="left:8%;animation-duration:12.2s;animation-delay:-9.9s"></div></div>
+<div class="app" id="appRoot">
   <div id="errBanner"></div>
   <header class="topbar">
     <div class="brand">
-      <span>💣 EK</span>
+      <span>💣 EK2</span>
       <span class="pill" id="modePill">LOCAL</span>
     </div>
     <div class="actions">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
       <button type="button" class="btn sm ghost" id="btnQA">QA</button>
       <button type="button" class="btn sm cyan" id="btnGuide">Rules</button>
-      <button type="button" class="btn sm ghost" id="btnCards">Cards</button>
+      <button type="button" class="btn sm ghost" id="btnCards">Deck</button>
       <button type="button" class="btn sm ghost" id="btnDB">DB</button>
       <button type="button" class="btn sm ghost" id="btnMute">🔊</button>
     </div>
@@ -323,16 +456,16 @@
           <div class="row" style="flex:1;min-width:0">
             <div class="avatar-box" id="homeAvatar"></div>
             <div style="min-width:0">
-              <div style="font-weight:950;font-size:1.1rem" id="homeName">Sir Purrs-a-Lot</div>
-              <div style="font-size:0.76rem;color:var(--muted);font-weight:800">2+ Players • No Max Cap • Auto-Scaling Deck</div>
+              <div style="font-weight:950;font-size:1.12rem" id="homeName">Sir Purrs-a-Lot</div>
+              <div style="font-size:0.74rem;color:var(--muted);font-weight:800">EK2 Illustrated Cards • 2+ Unlimited • Party Deck</div>
             </div>
           </div>
           <button type="button" class="btn sm ghost" id="btnEditProfile">Edit</button>
         </div>
 
         <div class="row" style="margin-bottom:8px">
-          <label for="tableSizeInput" style="font-size:0.82rem;font-weight:900">Bot Match Players (2+):</label>
-          <input type="number" id="tableSizeInput" min="2" value="6" style="max-width:110px" />
+          <label for="tableSizeInput" style="font-size:0.82rem;font-weight:900">Players (2+):</label>
+          <input type="number" id="tableSizeInput" min="2" value="6" style="max-width:96px" />
         </div>
         <div class="quick-strip" style="margin-bottom:12px">
           <button type="button" class="chip" data-size="2">2P</button>
@@ -367,19 +500,36 @@
 
   <section class="table" id="tableView" style="display:none">
     <div class="seats" id="seatsGrid"></div>
+
     <div class="stage">
-      <button type="button" class="pile draw" id="drawBtn">
-        <span class="risk" id="riskBadge">0%</span>
-        <div style="font-size:1.35rem;font-weight:950">DRAW</div>
-        <div id="deckCount" style="font-size:0.84rem;font-weight:900">0 cards</div>
-        <div id="turnsCount" style="font-size:0.72rem;margin-top:3px">1 turn</div>
-      </button>
-      <div class="pile discard">
-        <div style="font-size:0.7rem;font-weight:900;color:var(--muted)">DISCARD</div>
-        <div id="discardArt" style="margin:6px 0"></div>
-        <div id="discardLabel" style="font-size:0.82rem;font-weight:950">Empty</div>
+      <div class="piles-row">
+        <button type="button" class="pile draw" id="drawBtn">
+          <span class="risk" id="riskBadge">0%</span>
+          <div style="font-size:0.72rem;font-weight:900;opacity:0.9">TAP TO</div>
+          <div style="font-size:1.5rem;font-weight:950;letter-spacing:0.03em">DRAW</div>
+          <div class="bomb-hero">💣</div>
+          <div>
+            <div id="deckCount" style="font-size:0.86rem;font-weight:950">0 cards</div>
+            <div id="turnsCount" style="font-size:0.7rem;font-weight:800">1 turn</div>
+          </div>
+        </button>
+
+        <div class="pile discard" id="discardSlot">
+          <div style="font-size:0.72rem;font-weight:900;color:var(--muted)">DISCARD</div>
+          <div style="font-size:0.78rem;font-weight:800;margin-top:6px">Empty</div>
+        </div>
+      </div>
+
+      <div class="rx-bar">
+        <button type="button" class="rx-btn" data-rx="😱">😱</button>
+        <button type="button" class="rx-btn" data-rx="🔥">🔥</button>
+        <button type="button" class="rx-btn" data-rx="🚫">🚫</button>
+        <button type="button" class="rx-btn" data-rx="😂">😂</button>
+        <button type="button" class="rx-btn" data-rx="👀">👀</button>
+        <button type="button" class="rx-btn" data-rx="💀">💀</button>
       </div>
     </div>
+
     <div class="dock">
       <div class="hud">
         <span id="turnText">Ready</span>
@@ -415,54 +565,199 @@ document.addEventListener("DOMContentLoaded", () => {
   const PUBLIC_APP_URL = "";
   const DEFAULT_FIREBASE_URL = "https://exploding-kittens-pwa-ec280-default-rtdb.firebaseio.com";
   const MIN_PLAYERS = 2;
-  const FUNNY_NAMES = [
-    "Sir Purrs-a-Lot","Baron von Meow","DJ Clawz","Captain Litterbox","Duchess Hairball",
-    "Professor Paws","Mochi Bomb","Taco Ninja","Count Whiskers","Nova Kitten",
-    "General Zoomies","Sassy Furball","Lord Tuna","Pickle Cat"
+const EMOJI_DPS = [
+    { id: "dp1", dp: "😼💣", name: "Sir Purrs-a-Lot",     bg: "#ffcf29", tag: "Fuse is lit" },
+    { id: "dp2", dp: "🌮🧨", name: "Taco Terrorist",      bg: "#ff922b", tag: "Crunch & boom" },
+    { id: "dp3", dp: "👑😿", name: "His Majesty Meow",    bg: "#f783ac", tag: "Judges your hand" },
+    { id: "dp4", dp: "🥔🕶️", name: "Spud McCool",         bg: "#ffd43b", tag: "Raw starch energy" },
+    { id: "dp5", dp: "🍉😾", name: "Cattermelon",         bg: "#69db7c", tag: "Seeded & salty" },
+    { id: "dp6", dp: "🌈🤮", name: "Rainbow Ralph",       bg: "#74c0fc", tag: "Maximum puke" },
+    { id: "dp7", dp: "🧔🔮", name: "Beard Prophet",       bg: "#ced4da", tag: "Saw your doom" },
+    { id: "dp8", dp: "👽🐟", name: "Area 51 Whiskers",    bg: "#b197fc", tag: "Abducts Defuse" },
+    { id: "dp9", dp: "🔥🐾", name: "Arson Paws",          bg: "#ff6b6b", tag: "No regrets" },
+    { id: "dp10", dp: "💀🎀", name: "Graveyard Bow",      bg: "#e599f7", tag: "Cute & fatal" },
+    { id: "dp11", dp: "🤡🧶", name: "Yarn Jester",        bg: "#ffe8cc", tag: "Tangled logic" },
+    { id: "dp12", dp: "🫠📦", name: "Box Melted",         bg: "#99e9f2", tag: "Fits = sits" }
   ];
+  const FUNNY_NAMES = EMOJI_DPS.map(d => d.name);
 
-  const STICKERS = [
-    { id: "s1", bg: "#ffcf33", brow: "M18 22l12 6M46 22l-12 6", mouth: "M22 44q10-6 20 0" },
-    { id: "s2", bg: "#ff6b6b", brow: "M16 26l14-4M48 26l-14-4", mouth: "M24 46l8-6 8 6" },
-    { id: "s3", bg: "#74c0fc", brow: "M18 24h10M36 24h10", mouth: "M22 44q10 6 20 0" },
-    { id: "s4", bg: "#b197fc", brow: "M18 20l10 8M46 20l-10 8", mouth: "M26 44a6 6 0 1 0 12 0" },
-    { id: "s5", bg: "#69db7c", brow: "M18 26l12-2M34 22l12 4", mouth: "M20 44h24" },
-    { id: "s6", bg: "#ffa8a8", brow: "M18 20l12 5M46 20l-12 5", mouth: "M22 46q10-8 20 0" },
-    { id: "s7", bg: "#ffd8a8", brow: "M16 22h12M36 22h12", mouth: "M24 42l16 4" },
-    { id: "s8", bg: "#99e9f2", brow: "M18 26l10-6M46 26l-10-6", mouth: "M22 44l6 4 6-4 6 4" }
-  ];
-
-  function stickerSvg(id) {
-    const s = STICKERS.find(x => x.id === id) || STICKERS[0];
-    return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" fill="${s.bg}"/>
-      <path d="M12 22L16 8l12 12M52 22L48 8 36 20" fill="#fff" stroke="#171317" stroke-width="3.5" stroke-linejoin="round"/>
-      <circle cx="32" cy="36" r="20" fill="#fff" stroke="#171317" stroke-width="3.5"/>
-      <path d="${s.brow}" stroke="#171317" stroke-width="3.5" stroke-linecap="round"/>
-      <circle cx="24" cy="33" r="3.5" fill="#171317"/>
-      <circle cx="40" cy="33" r="3.5" fill="#171317"/>
-      <path d="${s.mouth}" stroke="#171317" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    </svg>`;
+  function emojiDpHtml(idOrObj, customPhoto = "") {
+    if (customPhoto) return `<img src="${escHtml(customPhoto)}" alt="" />`;
+    const dp = typeof idOrObj === "string"
+      ? (EMOJI_DPS.find(x => x.id === idOrObj) || EMOJI_DPS[0])
+      : (idOrObj || EMOJI_DPS[0]);
+    return `<div style="width:100%;height:100%;background:${dp.bg};display:flex;align-items:center;justify-content:center;font-size:1.35em;font-weight:950;letter-spacing:-0.08em;line-height:1;user-select:none">${escHtml(dp.dp)}</div>`;
   }
 
+  /* EK2-STYLE METADATA, FUNNY QUIPS, AND RICH COMIC SVG ART */
   const CARD_META = {
-    EXPLODING_KITTEN: { name: "Exploding Kitten", color: "#ef4444", hint: "Defuse or boom" },
-    DEFUSE:           { name: "Defuse",           color: "#22c55e", hint: "Hide kitten in deck" },
-    ATTACK:           { name: "Attack",           color: "#f97316", hint: "+2 turns next player" },
-    SKIP:             { name: "Skip",             color: "#0ea5e9", hint: "End 1 turn no draw" },
-    DRAW_BOTTOM:      { name: "Draw Bottom",      color: "#14b8a6", hint: "Draw from bottom" },
-    SHUFFLE:          { name: "Shuffle",          color: "#a855f7", hint: "Shuffle draw pile" },
-    FAVOR:            { name: "Favor",            color: "#ec4899", hint: "Steal 1 card" },
-    SEE_FUTURE:       { name: "See Future",       color: "#eab308", hint: "Peek top 3" },
-    ALTER_FUTURE:     { name: "Alter Future",     color: "#8b5cf6", hint: "Reorder top 3" },
-    NOPE:             { name: "Nope",             color: "#dc2626", hint: "Cancel action" },
-    CAT_FERAL:        { name: "Feral Cat",        color: "#6366f1", hint: "Wildcard cat pair" },
-    CAT_TACO:         { name: "Taco Cat",         color: "#fb923c", hint: "Pair to steal" },
-    CAT_BEARD:        { name: "Beard Cat",        color: "#64748b", hint: "Pair to steal" },
-    CAT_POTATO:       { name: "Potato Cat",       color: "#d97706", hint: "Pair to steal" },
-    CAT_WATERMELON:   { name: "Cattermelon",      color: "#16a34a", hint: "Pair to steal" },
-    CAT_RAINBOW:      { name: "Rainbow Cat",      color: "#f43f5e", hint: "Pair to steal" }
+    EXPLODING_KITTEN: { name: "Exploding Kitten", badge: "!", bg: "#ffe2dc", border: "#ff422e", quip: "Show this immediately. You exploded.", hint: "DEFUSE OR DIE" },
+    DEFUSE:           { name: "Defuse",           badge: "♥", bg: "#dcfce7", border: "#1fc45d", quip: "Via laser pointer & catnip therapy.", hint: "HIDE KITTEN IN DECK" },
+    ATTACK:           { name: "Attack",           badge: "2", bg: "#ffedd5", border: "#f97316", quip: "End turn. Next fool takes 2 turns.", hint: "STACK +2 TURNS" },
+    SKIP:             { name: "Skip",             badge: "»", bg: "#e0f2fe", border: "#0ea5e9", quip: "Crab-walk away from responsibilities.", hint: "END TURN NO DRAW" },
+    DRAW_BOTTOM:      { name: "Draw Bottom",      badge: "↓", bg: "#ccfbf1", border: "#14b8a6", quip: "End turn by grabbing from the butt.", hint: "DRAW BOTTOM CARD" },
+    SHUFFLE:          { name: "Shuffle",          badge: "⇄", bg: "#f3e8ff", border: "#a855f7", quip: "Shake the box till God cries.", hint: "SHUFFLE DRAW PILE" },
+    FAVOR:            { name: "Favor",            badge: "★", bg: "#fce7f3", border: "#ec4899", quip: "A cat owes you a tiny ransom.", hint: "STEAL 1 CARD" },
+    SEE_FUTURE:       { name: "See Future",       badge: "◉", bg: "#fef9c3", border: "#eab308", quip: "Consult the all-seeing hairball.", hint: "PEEK TOP 3 CARDS" },
+    ALTER_FUTURE:     { name: "Alter Future",     badge: "✧", bg: "#ede9fe", border: "#7c3aed", quip: "Play god with the next 3 draws.", hint: "REORDER TOP 3" },
+    NOPE:             { name: "Nope",             badge: "✕", bg: "#fee2e2", border: "#dc2626", quip: "Stop any action. Even another Nope.", hint: "CANCEL ACTION" },
+    CAT_FERAL:        { name: "Feral Cat",        badge: "W", bg: "#e0e7ff", border: "#6366f1", quip: "Unleash chaos. Counts as any cat.", hint: "WILDCARD PAIR" },
+    CAT_TACO:         { name: "Taco Cat",         badge: "C", bg: "#ffedd5", border: "#fb923c", quip: "I am a palindrome. Feed me.", hint: "PAIR TO STEAL" },
+    CAT_BEARD:        { name: "Beard Cat",        badge: "C", bg: "#f1f5f9", border: "#64748b", quip: "His beard has a smaller beard.", hint: "PAIR TO STEAL" },
+    CAT_POTATO:       { name: "Hairy Potato",     badge: "C", bg: "#fef3c7", border: "#d97706", quip: "Starch with deeply unsettling fur.", hint: "PAIR TO STEAL" },
+    CAT_WATERMELON:   { name: "Cattermelon",      badge: "C", bg: "#dcfce7", border: "#16a34a", quip: "Juicy, seedy, mildly judging you.", hint: "PAIR TO STEAL" },
+    CAT_RAINBOW:      { name: "Rainbow Ralph",    badge: "C", bg: "#ffe4e6", border: "#f43f5e", quip: "Majestic puke of pure friendship.", hint: "PAIR TO STEAL" }
   };
+
+  function cardArtSvg(type) {
+    const arts = {
+      EXPLODING_KITTEN: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#2b0c0c"/>
+        <polygon points="60,4 72,28 98,16 86,40 114,50 86,62 96,86 70,74 60,94 48,74 22,86 34,62 6,50 34,40 22,16 48,28" fill="#ff7b00" stroke="#171216" stroke-width="2.5"/>
+        <polygon points="60,16 69,34 89,26 78,44 98,52 78,60 88,76 68,68 60,82 52,68 32,76 42,60 22,52 42,44 31,26 51,34" fill="#ffce29"/>
+        <circle cx="60" cy="54" r="21" fill="#171216" stroke="#fff" stroke-width="2.5"/>
+        <path d="M44 40l4-10 8 7M76 40l-4-10-8 7" fill="#171216" stroke="#fff" stroke-width="2"/>
+        <circle cx="52" cy="51" r="5" fill="#fff"/><circle cx="68" cy="51" r="5" fill="#fff"/>
+        <circle cx="53" cy="51" r="2" fill="#ff422e"/><circle cx="67" cy="51" r="2" fill="#ff422e"/>
+        <path d="M51 63q9 6 18 0" stroke="#ffce29" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>`,
+      DEFUSE: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#dcfce7"/>
+        <path d="M12 84L76 22" stroke="#ff422e" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>
+        <circle cx="78" cy="20" r="8" fill="#ff422e"/><circle cx="78" cy="20" r="4" fill="#fff"/>
+        <circle cx="38" cy="60" r="18" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <path d="M24 48l3-10 8 6M52 48l-3-10-8 6" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <circle cx="33" cy="58" r="3" fill="#171216"/><circle cx="44" cy="58" r="3" fill="#171216"/>
+        <ellipse cx="38" cy="66" rx="5" ry="3" fill="#ff6b6b"/>
+        <path d="M58 62h38l8 16H50z" fill="#1fc45d" stroke="#171216" stroke-width="2.5"/>
+        <text x="77" y="74" font-size="9" font-weight="900" text-anchor="middle" fill="#fff">SAFE</text>
+      </svg>`,
+      ATTACK: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#ffedd5"/>
+        <path d="M0 96L40 0h40l40 96z" fill="#fed7aa"/>
+        <polygon points="72,6 32,52 58,52 50,90 92,42 64,42" fill="#ff6d00" stroke="#171216" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="28" cy="28" r="13" fill="#fff" stroke="#171216" stroke-width="2.5"/>
+        <path d="M20 26l6 3M36 26l-6 3" stroke="#171216" stroke-width="2.5"/>
+        <circle cx="94" cy="70" r="12" fill="#171216"/>
+        <text x="94" y="75" font-size="13" font-weight="950" text-anchor="middle" fill="#ffce29">+2</text>
+      </svg>`,
+      SKIP: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#e0f2fe"/>
+        <path d="M12 24l36 24-36 24V24z" fill="#2bc4f6" stroke="#171216" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M46 24l36 24-36 24V24z" fill="#0284c7" stroke="#171216" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="90" cy="48" r="18" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <path d="M80 38l2-8 6 4M100 38l-2-8-6 4" fill="#fff" stroke="#171216" stroke-width="2.5"/>
+        <path d="M82 47h5M93 47h5" stroke="#171216" stroke-width="3" stroke-linecap="round"/>
+        <path d="M85 55q5-3 10 0" stroke="#171216" stroke-width="2.5" fill="none"/>
+      </svg>`,
+      DRAW_BOTTOM: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#ccfbf1"/>
+        <rect x="28" y="14" width="64" height="12" rx="4" fill="#fff" stroke="#171216" stroke-width="2.5"/>
+        <rect x="28" y="28" width="64" height="12" rx="4" fill="#e2e8f0" stroke="#171216" stroke-width="2.5"/>
+        <rect x="28" y="42" width="64" height="12" rx="4" fill="#cbd5e1" stroke="#171216" stroke-width="2.5"/>
+        <path d="M60 56v24M46 68l14 14 14-14" stroke="#0f766e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="60" y="23" font-size="8" font-weight="900" text-anchor="middle" fill="#171216">DECK</text>
+      </svg>`,
+      SHUFFLE: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#f3e8ff"/>
+        <rect x="18" y="24" width="38" height="52" rx="6" transform="rotate(-14 37 50)" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <rect x="64" y="24" width="38" height="52" rx="6" transform="rotate(14 83 50)" fill="#d8b4fe" stroke="#171216" stroke-width="3"/>
+        <path d="M22 38c24 0 36 28 72 28M22 66c24 0 36-28 72-28" stroke="#7e22ce" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <polygon points="94,32 106,38 94,44" fill="#7e22ce"/>
+        <polygon points="94,60 106,66 94,72" fill="#7e22ce"/>
+      </svg>`,
+      FAVOR: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#fce7f3"/>
+        <path d="M60 80S18 56 18 32a18 18 0 0 1 42-6 18 18 0 0 1 42 6c0 24-42 48-42 48z" fill="#ec4899" stroke="#171216" stroke-width="3.5"/>
+        <circle cx="50" cy="40" r="6" fill="#fff"/><circle cx="70" cy="40" r="6" fill="#fff"/>
+        <circle cx="50" cy="40" r="3" fill="#171216"/><circle cx="70" cy="40" r="3" fill="#171216"/>
+        <path d="M52 54q8 6 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>`,
+      SEE_FUTURE: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#fef9c3"/>
+        <ellipse cx="60" cy="48" rx="44" ry="26" fill="#fff" stroke="#171216" stroke-width="3.5"/>
+        <circle cx="60" cy="48" r="18" fill="#eab308" stroke="#171216" stroke-width="3"/>
+        <circle cx="60" cy="48" r="9" fill="#171216"/>
+        <circle cx="54" cy="42" r="4" fill="#fff"/>
+        <text x="60" y="18" font-size="11" font-weight="950" text-anchor="middle" fill="#a16207">TOP 3</text>
+      </svg>`,
+      ALTER_FUTURE: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#ede9fe"/>
+        <circle cx="60" cy="48" r="34" fill="#ddd6fe" stroke="#6d28d9" stroke-width="4" stroke-dasharray="14 8"/>
+        <rect x="26" y="34" width="22" height="30" rx="4" fill="#fff" stroke="#171216" stroke-width="2.5"/>
+        <rect x="49" y="28" width="22" height="30" rx="4" fill="#ffce29" stroke="#171216" stroke-width="2.5"/>
+        <rect x="72" y="34" width="22" height="30" rx="4" fill="#2bc4f6" stroke="#171216" stroke-width="2.5"/>
+        <text x="37" y="54" font-size="12" font-weight="950" text-anchor="middle">1</text>
+        <text x="60" y="48" font-size="12" font-weight="950" text-anchor="middle">2</text>
+        <text x="83" y="54" font-size="12" font-weight="950" text-anchor="middle">3</text>
+      </svg>`,
+      NOPE: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#fee2e2"/>
+        <circle cx="60" cy="48" r="32" fill="#fff" stroke="#dc2626" stroke-width="8"/>
+        <line x1="36" y1="72" x2="84" y2="24" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+        <rect x="18" y="36" width="84" height="24" rx="6" fill="#171216" transform="rotate(-8 60 48)"/>
+        <text x="60" y="54" font-size="18" font-weight="950" text-anchor="middle" fill="#fff" transform="rotate(-8 60 48)">NOPE!</text>
+      </svg>`,
+      CAT_FERAL: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#e0e7ff"/>
+        <polygon points="10,96 36,12 60,48 84,12 110,96" fill="#6366f1" stroke="#171216" stroke-width="3.5"/>
+        <circle cx="44" cy="54" r="7" fill="#ffce29" stroke="#171216" stroke-width="2"/>
+        <circle cx="76" cy="54" r="7" fill="#ffce29" stroke="#171216" stroke-width="2"/>
+        <path d="M40 72l8-6 6 6 6-6 6 6 8-6" stroke="#fff" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+      </svg>`,
+      CAT_TACO: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#ffedd5"/>
+        <path d="M18 68a42 42 0 0 1 84 0z" fill="#fbbf24" stroke="#171216" stroke-width="3.5"/>
+        <path d="M26 54q10-12 20 0t20 0 20 0 10 0" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="46" cy="58" r="4" fill="#171216"/><circle cx="74" cy="58" r="4" fill="#171216"/>
+        <path d="M54 64q6 5 12 0" stroke="#171216" stroke-width="2.5" fill="none"/>
+      </svg>`,
+      CAT_BEARD: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#f1f5f9"/>
+        <circle cx="60" cy="36" r="22" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <path d="M40 24l4-10 10 8M80 24l-4-10-10 8" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <path d="M28 46q32 6 64 0l-12 42q-20 8-40 0z" fill="#475569" stroke="#171216" stroke-width="3"/>
+        <circle cx="52" cy="34" r="3" fill="#171216"/><circle cx="68" cy="34" r="3" fill="#171216"/>
+      </svg>`,
+      CAT_POTATO: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#fef3c7"/>
+        <ellipse cx="60" cy="50" rx="34" ry="26" transform="rotate(-10 60 50)" fill="#b45309" stroke="#171216" stroke-width="3.5"/>
+        <circle cx="48" cy="44" r="4" fill="#171216"/><circle cx="70" cy="42" r="4" fill="#171216"/>
+        <path d="M52 56h14" stroke="#171216" stroke-width="3" stroke-linecap="round"/>
+        <path d="M36 28l4-6M48 24l2-6M78 26l4-5M88 46l6-2M28 52l-6 2" stroke="#171216" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`,
+      CAT_WATERMELON: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#dcfce7"/>
+        <path d="M16 44a44 44 0 0 0 88 0z" fill="#16a34a" stroke="#171216" stroke-width="3.5"/>
+        <path d="M24 44a36 36 0 0 0 72 0z" fill="#f43f5e"/>
+        <circle cx="46" cy="56" r="3.5" fill="#171216"/><circle cx="74" cy="56" r="3.5" fill="#171216"/>
+        <path d="M54 65q6-4 12 0" stroke="#171216" stroke-width="2.5" fill="none"/>
+      </svg>`,
+      CAT_RAINBOW: `<svg viewBox="0 0 120 96" aria-hidden="true">
+        <rect width="120" height="96" fill="#ffe4e6"/>
+        <rect x="44" y="42" width="10" height="54" fill="#ef4444"/><rect x="54" y="42" width="10" height="54" fill="#facc15"/>
+        <rect x="64" y="42" width="10" height="54" fill="#22c55e"/><rect x="74" y="42" width="10" height="54" fill="#3b82f6"/>
+        <circle cx="64" cy="34" r="22" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <path d="M46 22l4-10 8 6M82 22l-4-10-8 6" fill="#fff" stroke="#171216" stroke-width="3"/>
+        <circle cx="56" cy="31" r="3" fill="#171216"/><circle cx="72" cy="31" r="3" fill="#171216"/>
+        <ellipse cx="64" cy="44" rx="8" ry="6" fill="#171216"/>
+      </svg>`
+    };
+    return arts[type] || arts.CAT_TACO;
+  }
+
+  function renderCardHtml(card, isSelected, extraClass = "") {
+    const m = CARD_META[card.type] || CARD_META.CAT_TACO;
+    return `<div class="ek-card ${isSelected ? "sel" : ""} ${extraClass}" data-cid="${escHtml(card.id || "")}" style="background:${m.bg};border-color:${m.border}">
+      <div class="ek-card-head">
+        <div class="ek-badge" style="color:${m.border}">${escHtml(m.badge)}</div>
+        <div class="ek-title">${escHtml(m.name)}</div>
+      </div>
+      <div class="ek-art">${cardArtSvg(card.type)}</div>
+      <div class="ek-quip">${escHtml(m.quip)}</div>
+      <div class="ek-ft">${escHtml(m.hint)}</div>
+    </div>`;
+  }
 
   function minPlayers(n) {
     const parsed = Number(n);
@@ -474,42 +769,43 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   }
 
-  function svgIcon(type) {
-    const map = {
-      EXPLODING_KITTEN: '<circle cx="32" cy="34" r="16" fill="#171317"/><path d="M32 18V8M26 11l6-5 6 5" stroke="#ff4733" stroke-width="3.5" fill="none"/>',
-      DEFUSE: '<rect x="16" y="18" width="32" height="28" rx="7" fill="#dcfce7" stroke="#171317" stroke-width="3.5"/><circle cx="32" cy="32" r="6" fill="#22c55e"/>',
-      ATTACK: '<polygon points="36,8 14,36 31,36 28,56 50,28 33,28" fill="#fb923c" stroke="#171317" stroke-width="3.5"/>',
-      SKIP: '<path d="M14 18l20 14-20 14V18zm22 0l16 14-16 14V18z" fill="#38bdf8" stroke="#171317" stroke-width="3.5"/>',
-      DRAW_BOTTOM: '<path d="M32 12v34M20 34l12 14 12-14" stroke="#0f766e" stroke-width="5" fill="none" stroke-linecap="round"/>',
-      SHUFFLE: '<path d="M12 22h14l26 20h6M12 42h14l26-20h6" stroke="#a855f7" stroke-width="5" fill="none"/>',
-      FAVOR: '<path d="M32 52S12 38 12 24a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 14-20 28-20 28z" fill="#f472b6" stroke="#171317" stroke-width="3.5"/>',
-      SEE_FUTURE: '<ellipse cx="32" cy="32" rx="22" ry="13" fill="#fef08a" stroke="#171317" stroke-width="3.5"/><circle cx="32" cy="32" r="6" fill="#171317"/>',
-      ALTER_FUTURE: '<circle cx="32" cy="32" r="18" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-dasharray="78 22"/>',
-      NOPE: '<circle cx="32" cy="32" r="18" fill="#fee2e2" stroke="#dc2626" stroke-width="4.5"/><line x1="20" y1="44" x2="44" y2="20" stroke="#dc2626" stroke-width="5"/>'
-    };
-    const body = map[type] || '<circle cx="32" cy="34" r="17" fill="#fff7ed" stroke="#171317" stroke-width="3.5"/><circle cx="26" cy="31" r="2.8" fill="#171317"/><circle cx="38" cy="31" r="2.8" fill="#171317"/>';
-    return `<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
-  }
-
   const AudioFX = (() => {
     let ctx = null, muted = false;
-    function tone(freq, dur, type = "triangle") {
+    function tone(freq, dur, type = "triangle", vol = 0.06) {
       if (muted) return;
       try {
         ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = type; o.frequency.value = freq;
-        g.gain.setValueAtTime(0.06, ctx.currentTime);
+        g.gain.setValueAtTime(vol, ctx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
         o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
       } catch {}
     }
     return {
       play: () => tone(520, 0.1, "square"),
-      nope: () => tone(210, 0.16, "sawtooth"),
+      nope: () => { tone(210, 0.12, "sawtooth"); setTimeout(() => tone(150, 0.14, "sawtooth"), 90); },
+      boom: () => { tone(120, 0.35, "sawtooth", 0.1); setTimeout(() => tone(65, 0.45, "square", 0.09), 80); },
       toggle: () => { muted = !muted; return muted; }
     };
   })();
+
+  
+  function showActionBanner(text, kind = "") {
+    const el = document.createElement("div");
+    el.className = "action-banner" + (kind ? " " + kind : "");
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1180);
+  }
+
+  function showFloatingEmoji(em) {
+    const el = document.createElement("div");
+    el.className = "rx-float";
+    el.textContent = em;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
 
   const EKRules = {
     uid: () => Math.random().toString(36).slice(2, 9),
@@ -552,7 +848,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return {
         code, hostId: host.id, phase: "LOBBY", version: 1, turnIndex: 0, pendingTurns: 1,
         players: [host], drawPile: [], discard: [], pendingBomb: null, pendingAction: null,
-        nopeWindow: null, privatePeek: null, winnerId: null,
+        nopeWindow: null, privatePeek: null, winnerId: null, lastReaction: null,
         chat: [{ id: EKRules.uid(), sender: "Table", text: `Room ${code} ready (2+ players).` }],
         log: [`Room ${code} ready (2+ players, no max cap).`]
       };
@@ -873,13 +1169,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  const KEY = "ek_party_profile_v5";
+  const KEY = "ek_party_profile_v6";
   const profile = (() => {
     try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
   })() || {
     id: "u_" + EKRules.uid(),
     name: FUNNY_NAMES[0],
-    stickerId: STICKERS[0].id,
+    dpId: EMOJI_DPS[0].id,
     photo: "",
     dbUrl: DEFAULT_FIREBASE_URL,
     authToken: "",
@@ -892,6 +1188,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let state = null;
   let selected = new Set();
   let seenChat = 0;
+  let lastRxId = null;
   let botTimer = null;
 
   function toast(msg) {
@@ -904,8 +1201,15 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeSheet(); });
 
   function avatarHtml(p) {
-    if (p.photo) return `<img src="${escHtml(p.photo)}" alt="" />`;
-    return stickerSvg(p.stickerId);
+    return emojiDpHtml(p.dpId, p.photo);
+  }
+
+  function triggerBoomShake() {
+    const root = document.getElementById("appRoot");
+    root.classList.remove("shake");
+    void root.offsetWidth;
+    root.classList.add("shake");
+    AudioFX.boom();
   }
 
   function driveHost(s) {
@@ -938,13 +1242,25 @@ document.addEventListener("DOMContentLoaded", () => {
           transport.mutate(x => EKRules.drawCard(x, cur.id));
         }
       }
-    }, 180);
+    }, 210);
   }
 
   function render(next) {
     const prevPhase = state?.phase, prevTurn = state?.turnIndex;
+    const prevLog = state?.log?.[state.log.length - 1] || "";
+    const newLog = next.log?.[next.log.length - 1] || "";
     state = next;
     if (prevPhase !== next.phase || prevTurn !== next.turnIndex) selected.clear();
+    if (newLog !== prevLog && newLog) {
+      if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 BOOM!", "boom"); }
+      else if (newLog.includes("NOPE!")) showActionBanner("🚫 NOPE!", "nope");
+      else if (newLog.includes("defused")) showActionBanner("🧯 DEFUSED!", "defuse");
+      else if (newLog.includes("Attack")) showActionBanner("⚡ ATTACK +2!");
+    }
+    if (next.lastReaction && next.lastReaction.id !== lastRxId) {
+      lastRxId = next.lastReaction.id;
+      showFloatingEmoji(next.lastReaction.emoji);
+    }
 
     document.getElementById("modePill").textContent = profile.mode === "firebase" ? "FIREBASE" : "LOCAL";
     document.getElementById("homeName").textContent = profile.name;
@@ -977,13 +1293,27 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `).join("");
 
+      const drawBtn = document.getElementById("drawBtn");
+      drawBtn.classList.toggle("danger", risk >= 35);
       document.getElementById("riskBadge").textContent = `${risk}%`;
       document.getElementById("deckCount").textContent = `${next.drawPile.length} cards`;
       document.getElementById("turnsCount").textContent = `${next.pendingTurns} turn(s)`;
 
       const top = next.discard[next.discard.length - 1];
-      document.getElementById("discardArt").innerHTML = top ? svgIcon(top.type) : "";
-      document.getElementById("discardLabel").textContent = top ? CARD_META[top.type].name : "Empty";
+      const discardSlot = document.getElementById("discardSlot");
+      if (top) {
+        discardSlot.style.padding = "0";
+        discardSlot.style.background = "transparent";
+        discardSlot.style.border = "none";
+        discardSlot.style.boxShadow = "none";
+        discardSlot.innerHTML = renderCardHtml(top, false, "discard-card-mini");
+      } else {
+        discardSlot.style.padding = "8px";
+        discardSlot.style.background = "var(--panel)";
+        discardSlot.style.border = "var(--line)";
+        discardSlot.style.boxShadow = "0 7px 0 var(--ink)";
+        discardSlot.innerHTML = `<div style="font-size:0.72rem;font-weight:900;color:var(--muted)">DISCARD</div><div style="font-size:0.8rem;font-weight:800;margin-top:6px">Empty</div>`;
+      }
 
       const winner = next.players.find(p => p.id === next.winnerId);
       document.getElementById("turnText").textContent = next.phase === "GAME_OVER"
@@ -998,15 +1328,9 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("btnRematch").style.display = next.phase === "GAME_OVER" ? "inline-flex" : "none";
 
       const handEl = document.getElementById("handRow");
-      handEl.innerHTML = me.hand.map(c => {
-        const m = CARD_META[c.type];
-        return `<div class="card ${selected.has(c.id) ? "sel" : ""}" data-cid="${escHtml(c.id)}">
-          <div style="font-size:0.7rem;font-weight:950">${escHtml(m.name)}</div>
-          <div class="card-art" style="background:${m.color}26">${svgIcon(c.type)}</div>
-          <div class="card-ft">${escHtml(m.hint)}</div>
-        </div>`;
-      }).join("");
-      handEl.querySelectorAll(".card").forEach(el => {
+      handEl.innerHTML = me.hand.map(c => renderCardHtml(c, selected.has(c.id))).join("");
+      handEl.querySelectorAll(".ek-card").forEach((el, idx) => { el.style.animationDelay = `${Math.min(idx, 8) * 0.04}s`; });
+      handEl.querySelectorAll(".ek-card").forEach(el => {
         el.addEventListener("click", () => {
           const id = el.dataset.cid;
           if (selected.has(id)) selected.delete(id); else selected.add(id);
@@ -1024,22 +1348,22 @@ document.addEventListener("DOMContentLoaded", () => {
       if (next.privatePeek?.playerId === profile.id && next.phase === "ALTER_FUTURE") {
         let order = next.privatePeek.cards.map(c => c.id);
         const drawOrder = () => {
-          openSheet(`<h3>✨ Alter Top 3</h3><div class="row">${order.map((id, i) => {
+          openSheet(`<h3>✨ Alter Top 3</h3><div class="row" style="justify-content:center">${order.map((id, i) => {
             const c = next.privatePeek.cards.find(k => k.id === id);
-            return `<div class="card-box" style="padding:8px;flex:1">#${i+1} <strong>${escHtml(CARD_META[c.type].name)}</strong>${i > 0 ? `<button type="button" class="btn sm" data-up="${i}" style="margin-top:6px">↑</button>` : ""}</div>`;
-          }).join("")}</div><button type="button" class="btn primary" id="saveOrder" style="margin-top:10px;width:100%">Lock Order</button>`);
+            return `<div style="text-align:center">${renderCardHtml(c, false, "")}<div style="margin-top:4px;font-weight:900;font-size:0.75rem">#${i+1} ${i > 0 ? `<button type="button" class="btn sm" data-up="${i}">← Move</button>` : ""}</div></div>`;
+          }).join("")}</div><button type="button" class="btn primary" id="saveOrder" style="margin-top:12px;width:100%">Lock Order</button>`);
           document.querySelectorAll("[data-up]").forEach(b => b.addEventListener("click", () => { const i = Number(b.dataset.up); [order[i-1], order[i]] = [order[i], order[i-1]]; drawOrder(); }));
           document.getElementById("saveOrder").addEventListener("click", () => { closeSheet(); transport.mutate(x => EKRules.applyAlterFuture(x, profile.id, order)); });
         };
         drawOrder();
       } else if (next.privatePeek?.playerId === profile.id) {
         const peek = next.privatePeek;
-        openSheet(`<h3>🔮 Top 3 Cards</h3><div class="row">${peek.cards.map((c, i) => `<div class="card-box" style="padding:8px;flex:1">#${i+1}<br><strong>${escHtml(CARD_META[c.type].name)}</strong></div>`).join("")}</div><button type="button" class="btn primary" id="closePeek" style="margin-top:10px;width:100%">Got It</button>`);
+        openSheet(`<h3>🔮 Next 3 Cards</h3><div class="row" style="justify-content:center">${peek.cards.map((c, i) => `<div style="text-align:center"><div style="font-weight:900;font-size:0.78rem;margin-bottom:4px">#${i+1}</div>${renderCardHtml(c, false, "")}</div>`).join("")}</div><button type="button" class="btn primary" id="closePeek" style="margin-top:12px;width:100%">Got It</button>`);
         document.getElementById("closePeek").addEventListener("click", () => { closeSheet(); transport.mutate(x => ({ ...x, privatePeek: null })); });
       }
 
       if (next.phase === "DEFUSE_INSERT" && next.pendingBomb?.playerId === profile.id) {
-        openSheet(`<h3>🧯 Hide Kitten</h3><p style="font-size:0.84rem">0 = top, ${next.drawPile.length} = bottom.</p><input type="range" id="defRange" min="0" max="${next.drawPile.length}" value="0" style="width:100%" /><button type="button" class="btn primary" id="saveDef" style="margin-top:10px;width:100%">Confirm</button>`);
+        openSheet(`<h3>🧯 Defused! Hide the Kitten</h3><p style="font-size:0.84rem;font-weight:700">0 = right on top (evil), ${next.drawPile.length} = safe at the bottom.</p><input type="range" id="defRange" min="0" max="${next.drawPile.length}" value="0" style="width:100%" /><button type="button" class="btn primary" id="saveDef" style="margin-top:10px;width:100%">Hide Bomb</button>`);
         document.getElementById("saveDef").addEventListener("click", () => { const v = Number(document.getElementById("defRange").value); closeSheet(); transport.mutate(x => EKRules.insertBomb(x, profile.id, v)); });
       }
     }
@@ -1048,6 +1372,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function mePlayer() { return { id: profile.id, name: profile.name, stickerId: profile.stickerId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
   function useTransport(t) { transport = t; transport.subscribe(render); }
+
+  document.querySelectorAll("[data-rx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const emoji = btn.dataset.rx;
+      showFloatingEmoji(emoji);
+      if (state) transport.mutate(x => ({ ...x, version: x.version + 1, lastReaction: { id: EKRules.uid(), emoji, sender: profile.name } }));
+    });
+  });
 
   document.querySelectorAll("[data-size]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1067,7 +1399,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const bots = Array.from({ length: size - 1 }, (_, i) => ({
       id: "bot_" + i,
       name: `${FUNNY_NAMES[(i + 1) % FUNNY_NAMES.length]}${i >= FUNNY_NAMES.length - 1 ? " " + (i + 1) : ""}`,
-      stickerId: STICKERS[(i + 1) % STICKERS.length].id,
+      dpId: EMOJI_DPS[(i + 1) % EMOJI_DPS.length].id,
       photo: "", isBot: true, botStyle: styles[i % styles.length], hand: [], alive: true
     }));
     await transport.mutate(x => ({ ...x, version: x.version + 1, players: [...x.players, ...bots] }));
@@ -1100,7 +1432,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const bot = {
       id: "bot_" + EKRules.uid(),
       name: `${FUNNY_NAMES[idx % FUNNY_NAMES.length]}${idx >= FUNNY_NAMES.length ? " " + (idx + 1) : ""}`,
-      stickerId: STICKERS[idx % STICKERS.length].id,
+      dpId: EMOJI_DPS[idx % EMOJI_DPS.length].id,
       photo: "", isBot: true, botStyle: styles[idx % styles.length], hand: [], alive: true
     };
     transport.mutate(x => ({ ...x, version: x.version + 1, players: [...x.players, bot] }));
@@ -1152,20 +1484,29 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("btnEditProfile").addEventListener("click", () => {
-    let pickSticker = profile.stickerId;
-    let photo = profile.photo;
-    openSheet(`<h3>Edit Profile</h3>
+    let pickDp = profile.dpId || EMOJI_DPS[0].id;
+    let photo = profile.photo || "";
+    openSheet(`<h3>Emoji DP & Name</h3>
       <div class="row"><input id="pName" value="${escHtml(profile.name)}" /><button type="button" class="btn sm cyan" id="pRand">🎲</button></div>
-      <div class="sticker-grid">${STICKERS.map(s => `<button type="button" class="sticker-btn ${s.id === profile.stickerId && !profile.photo ? "active" : ""}" data-st="${s.id}">${stickerSvg(s.id)}</button>`).join("")}</div>
-      <label style="font-size:0.78rem;font-weight:800;display:block;margin-bottom:4px">Or upload gallery photo (auto-compressed):</label>
+      <div class="sticker-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${EMOJI_DPS.map(d => `
+        <button type="button" class="sticker-btn ${d.id === pickDp && !photo ? "active" : ""}" data-dp="${d.id}" style="aspect-ratio:auto;padding:6px;text-align:center">
+          <div style="background:${d.bg};border:2px solid var(--ink);border-radius:10px;padding:6px;font-size:1.35rem;font-weight:950">${escHtml(d.dp)}</div>
+          <div style="font-size:0.66rem;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.name)}</div>
+        </button>`).join("")}</div>
+      <label style="font-size:0.78rem;font-weight:800;display:block;margin-bottom:4px">Or upload gallery photo:</label>
       <input type="file" id="pPhoto" accept="image/*" />
       <button type="button" class="btn primary" id="pSave" style="margin-top:10px;width:100%">Save Profile</button>`);
     document.getElementById("pRand").addEventListener("click", () => {
-      document.getElementById("pName").value = FUNNY_NAMES[Math.floor(Math.random() * FUNNY_NAMES.length)];
+      const pick = EMOJI_DPS[Math.floor(Math.random() * EMOJI_DPS.length)];
+      pickDp = pick.id; photo = "";
+      document.getElementById("pName").value = pick.name;
+      document.querySelectorAll("[data-dp]").forEach(x => x.classList.toggle("active", x.dataset.dp === pick.id));
     });
-    document.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => {
-      pickSticker = b.dataset.st; photo = "";
-      document.querySelectorAll("[data-st]").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll("[data-dp]").forEach(b => b.addEventListener("click", () => {
+      pickDp = b.dataset.dp; photo = "";
+      const obj = EMOJI_DPS.find(x => x.id === pickDp);
+      if (obj) document.getElementById("pName").value = obj.name;
+      document.querySelectorAll("[data-dp]").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
     }));
     document.getElementById("pPhoto").addEventListener("change", e => {
@@ -1186,8 +1527,9 @@ document.addEventListener("DOMContentLoaded", () => {
       r.readAsDataURL(f);
     });
     document.getElementById("pSave").addEventListener("click", () => {
-      profile.name = document.getElementById("pName").value.trim() || FUNNY_NAMES[0];
-      profile.stickerId = pickSticker;
+      const obj = EMOJI_DPS.find(x => x.id === pickDp) || EMOJI_DPS[0];
+      profile.name = document.getElementById("pName").value.trim() || obj.name;
+      profile.dpId = obj.id;
       profile.photo = photo;
       saveProfile();
       closeSheet();
@@ -1223,15 +1565,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnGuide").addEventListener("click", () => {
     openSheet(`<h3>Party Pack Rules (Unlimited)</h3>
-      <p style="font-size:0.86rem">Minimum 2 players, no maximum cap. The deck scales proportionally (<code>ceil(players/5)</code>). Draw ends your turn; Draw Bottom pulls from the bottom; Attack stacks +2 turns; Feral Cat pairs with any Cat card to steal; Nope cancels any action in a chainable window; Defuse hides an Exploding Kitten anywhere in the deck.</p>
+      <p style="font-size:0.86rem;line-height:1.4">Minimum 2 players, no maximum cap. The deck scales proportionally (<code>ceil(players/5)</code>). Draw ends your turn; Draw Bottom pulls from the bottom; Attack stacks +2 turns; Feral Cat pairs with any Cat card to steal; Nope cancels any action in a chainable window; Defuse hides an Exploding Kitten anywhere in the deck.</p>
       <button type="button" class="btn primary" id="closeGuide" style="width:100%">Close</button>`);
     document.getElementById("closeGuide").addEventListener("click", closeSheet);
   });
 
   document.getElementById("btnCards").addEventListener("click", () => {
-    openSheet(`<h3>Card Gallery</h3>
-      <div class="row">${Object.entries(CARD_META).map(([k, m]) => `<div class="card-box" style="padding:8px;width:132px;text-align:center">${svgIcon(k)}<div style="font-size:0.75rem;font-weight:950">${escHtml(m.name)}</div><div style="font-size:0.65rem;color:var(--muted)">${escHtml(m.hint)}</div></div>`).join("")}</div>
-      <button type="button" class="btn primary" id="closeCards" style="margin-top:10px;width:100%">Close</button>`);
+    openSheet(`<h3>Illustrated Card Deck</h3>
+      <div class="gallery-grid">${Object.keys(CARD_META).map(type => renderCardHtml({ id: type, type }, false)).join("")}</div>
+      <button type="button" class="btn primary" id="closeCards" style="margin-top:8px;width:100%">Close</button>`);
     document.getElementById("closeCards").addEventListener("click", closeSheet);
   });
 
@@ -1245,12 +1587,12 @@ document.addEventListener("DOMContentLoaded", () => {
       lines.push(missing.length ? `FAIL DOM ids: ${missing.join(",")}` : `PASS DOM ids (${reqIds.length}/${reqIds.length})`);
       lines.push(escHtml("<script>") === "&lt;script&gt;" ? "PASS escHtml()" : "FAIL escHtml()");
 
-      const solo = EKRules.startGame(EKRules.createRoom("MIN1", { id: "solo", name: "Solo", stickerId: "s1", photo: "", isBot: false, hand: [], alive: true }));
+      const solo = EKRules.startGame(EKRules.createRoom("MIN1", { id: "solo", name: "Solo", dpId: "dp1", photo: "", isBot: false, hand: [], alive: true }));
       lines.push(solo.phase === "LOBBY" ? "PASS 2-player min guard (1 rejected)" : "FAIL min guard");
 
       for (const n of [2, 5, 10, 15, 20]) {
-        let s = EKRules.createRoom("Q" + n, { id: "p0", name: "P0", stickerId: "s1", photo: "", isBot: true, botStyle: "tactical", hand: [], alive: true });
-        for (let i = 1; i < n; i++) s.players.push({ id: "p" + i, name: "P" + i, stickerId: "s2", photo: "", isBot: true, botStyle: "chaos-nope", hand: [], alive: true });
+        let s = EKRules.createRoom("Q" + n, { id: "p0", name: "P0", dpId: "dp1", photo: "", isBot: true, botStyle: "tactical", hand: [], alive: true });
+        for (let i = 1; i < n; i++) s.players.push({ id: "p" + i, name: "P" + i, dpId: "dp2", photo: "", isBot: true, botStyle: "chaos-nope", hand: [], alive: true });
         s = EKRules.startGame(s);
         if (EKRules.totalCards(s) !== s.expectedTotal) { lines.push(`FAIL ${n}-player deck sum`); break; }
       }
@@ -1259,8 +1601,8 @@ document.addEventListener("DOMContentLoaded", () => {
       let okGames = 0;
       for (let g = 0; g < 100; g++) {
         const size = 2 + (g % 14);
-        let s = EKRules.createRoom("SOAK", { id: "b0", name: "B0", stickerId: "s1", photo: "", isBot: true, botStyle: "tactical", hand: [], alive: true });
-        for (let i = 1; i < size; i++) s.players.push({ id: "b" + i, name: "B" + i, stickerId: "s2", photo: "", isBot: true, botStyle: i % 2 ? "chaos-nope" : "hoarder", hand: [], alive: true });
+        let s = EKRules.createRoom("SOAK", { id: "b0", name: "B0", dpId: "dp1", photo: "", isBot: true, botStyle: "tactical", hand: [], alive: true });
+        for (let i = 1; i < size; i++) s.players.push({ id: "b" + i, name: "B" + i, dpId: "dp2", photo: "", isBot: true, botStyle: i % 2 ? "chaos-nope" : "hoarder", hand: [], alive: true });
         s = EKRules.startGame(s);
         const exp = s.expectedTotal;
         let guards = 0;
