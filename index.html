@@ -1066,10 +1066,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const initial = EKRules.createRoom(code, host);
       const res = await fetch(this.url(code), {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Firebase-ETag": "true"
+        },
         body: JSON.stringify(initial)
       });
-      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403");
+      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
       if (!res.ok) throw new Error(`Firebase write ${res.status}`);
       this.state = initial;
       this.etag = res.headers.get("ETag");
