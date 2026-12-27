@@ -1058,11 +1058,20 @@ document.addEventListener("DOMContentLoaded", () => {
       return () => this.subs.delete(fn);
     }
     async fetchRoom(code) {
-      const res = await fetch(this.url(code), { cache: "no-store" });
-      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules or token");
-      if (!res.ok) throw new Error(`Firebase read ${res.status}`);
-      const data = await res.json();
-      return { data, etag: null };
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      try {
+        const res = await fetch(this.url(code), {
+          cache: "no-store",
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules or token");
+        if (!res.ok) throw new Error(`Firebase read ${res.status}`);
+        const data = await res.json();
+        return { data, etag: null };
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     }
     async createRoom(code, host) {
       const norm = String(code || "").trim().toUpperCase();
@@ -1091,6 +1100,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!Array.isArray(room.discard)) room.discard = room.discard && typeof room.discard === "object" ? Object.values(room.discard) : [];
       if (!Array.isArray(room.chat)) room.chat = room.chat && typeof room.chat === "object" ? Object.values(room.chat) : [];
       if (!Array.isArray(room.log)) room.log = room.log && typeof room.log === "object" ? Object.values(room.log) : [];
+      const seenIds = new Set();
+      room.players = room.players.filter(p => {
+        if (!p || !p.id || seenIds.has(p.id)) return false;
+        seenIds.add(p.id);
+        return true;
+      });
       return room;
     }
     async joinRoom(code, player) {
@@ -1110,23 +1125,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
         if (!res.ok) throw new Error(`Firebase join ${res.status}`);
       }
-      data.code = norm;
-      data.players = room.players;
-      data.version = room.version;
-      if (!data.players.some(p => p.id === player.id)) {
-        data.players = [...data.players, player];
-        data.version = (data.version || 1) + 1;
-        const res = await fetch(this.url(norm), {
-          method: "PUT",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data)
-        });
-        if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
-        if (!res.ok) throw new Error(`Firebase join ${res.status}`);
-      }
       this.activeCode = norm;
-      this.state = data;
+      this.state = room;
       this.startPoll(norm);
       for (const fn of this.subs) fn(this.state);
       return this.state;
@@ -1411,6 +1411,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (inGame) {
       const me = next.players.find(p => p.id === profile.id) || next.players[0];
+      if (next.turnIndex < 0 || next.turnIndex >= next.players.length) next.turnIndex = 0;
       const cur = next.players[next.turnIndex];
       const bombs = Math.max(0, EKRules.aliveCount(next.players) - 1);
       const risk = next.drawPile.length ? Math.min(100, Math.round((bombs / next.drawPile.length) * 100)) : 0;
@@ -1922,7 +1923,7 @@ document.addEventListener("DOMContentLoaded", () => {
     profile.mode = "firebase";
     saveProfile();
     useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
-    transport.joinRoom(code, mePlayer()).catch(() => toast(`Ready to join ${code}`));
+    transport.joinRoom(code, mePlayer()).catch(() => { if (!state) toast(`Ready to join ${code}`); });
   }
   document.getElementById("homeName").textContent = profile.name;
   document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
