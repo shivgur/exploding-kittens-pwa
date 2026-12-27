@@ -8,20 +8,21 @@
   <link rel="apple-touch-icon" href="icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Exploding Kittens 2 — Party PWA</title>
+  <title>Exploding Kittens — Party PWA</title>
   <style>
     :root {
-      --bg-top: #34111d;
-      --bg-bot: #12070c;
-      --panel: #fbf6ec;
-      --panel-2: #f1e3c8;
+      --bg-top: #38101c;
+      --bg-mid: #1f0912;
+      --bg-bot: #0c0408;
+      --panel: #fcf7ee;
+      --panel-2: #f3e4c9;
       --ink: #171216;
       --muted: #6c5b63;
-      --crimson: #ff422e;
+      --crimson: #ff3e29;
       --gold: #ffce29;
-      --cyan: #2bc4f6;
-      --mint: #1fc45d;
-      --purple: #9b51e0;
+      --cyan: #24c2f7;
+      --mint: #1bc45b;
+      --purple: #8e44ef;
       --line: 3px solid var(--ink);
       --shadow: 0 5px 0 var(--ink);
     }
@@ -31,9 +32,10 @@
       color: var(--ink);
       font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 50% 22%, rgba(255,66,46,0.34), transparent 56%),
-        radial-gradient(circle at 80% 80%, rgba(255,206,41,0.14), transparent 45%),
-        linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+        radial-gradient(circle at 50% 18%, rgba(255,62,41,0.38), transparent 52%),
+        radial-gradient(circle at 82% 76%, rgba(255,206,41,0.18), transparent 46%),
+        radial-gradient(circle at 18% 82%, rgba(36,194,247,0.14), transparent 44%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
     }
     button, input, select { font: inherit; color: inherit; touch-action: manipulation; }
 
@@ -42,380 +44,295 @@
       padding: 6px 10px; border-radius: 10px; border: 2px solid #fff; word-break: break-word;
     }
 
+    @keyframes bgFloat {
+      0%, 100% { background-position: 0 0, 14px 14px; }
+      50%      { background-position: 26px 18px, 38px 34px; }
+    }
+    @keyframes emberRise {
+      0%   { transform: translateY(0) scale(1); opacity: 0.8; }
+      100% { transform: translateY(-108vh) scale(0.2); opacity: 0; }
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(rgba(255,255,255,0.055) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(255,62,41,0.07) 2px, transparent 2px);
+      background-size: 28px 28px, 48px 48px;
+      animation: bgFloat 14s ease-in-out infinite;
+    }
+    .ember-layer { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .ember {
+      position: absolute; bottom: -20px; width: 7px; height: 7px; border-radius: 50%;
+      background: radial-gradient(circle, #fff3a1 0%, #ff422e 68%, transparent 100%);
+      animation: emberRise linear infinite; opacity: 0;
+    }
+
     .app {
-      width: 100%; height: 100dvh; max-width: 1020px; margin: 0 auto;
-      display: flex; flex-direction: column; gap: 7px;
-      padding: calc(env(safe-area-inset-top) + 6px) 9px calc(env(safe-area-inset-bottom) + 7px);
+      position: relative; z-index: 2;
+      width: 100%; height: 100dvh; max-width: 1040px; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 6px;
+      padding: calc(env(safe-area-inset-top) + 5px) 8px calc(env(safe-area-inset-bottom) + 6px);
       overflow: hidden;
     }
 
     .topbar {
       flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: var(--panel); border: var(--line); border-radius: 17px; padding: 6px 9px;
+      background: var(--panel); border: var(--line); border-radius: 16px; padding: 5px 8px;
       box-shadow: 0 4px 0 var(--ink); flex-wrap: nowrap;
     }
-    .brand { display: flex; align-items: center; gap: 6px; font-weight: 950; font-size: 0.94rem; min-width: 0; flex: 1; overflow: hidden; }
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 950; font-size: 0.92rem; min-width: 0; flex: 1; overflow: hidden; }
     .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pill {
-      border: 2px solid var(--ink); border-radius: 999px; padding: 2px 8px;
-      font-size: 0.65rem; font-weight: 900; background: var(--gold); flex-shrink: 0;
+      border: 2px solid var(--ink); border-radius: 999px; padding: 2px 7px;
+      font-size: 0.62rem; font-weight: 900; background: var(--gold); flex-shrink: 0;
     }
     .actions { display: flex; gap: 4px; flex-shrink: 0; }
 
-    .btn {
-      border: var(--line); border-radius: 13px; padding: 9px 12px; font-weight: 900; font-size: 0.86rem;
-      background: var(--gold); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px; user-select: none;
-      transition: transform 0.08s ease;
-    }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
-    .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-    .btn.primary { background: var(--crimson); color: #fff; }
-    .btn.cyan { background: var(--cyan); }
-    .btn.ok { background: var(--mint); color: #fff; }
-    .btn.ghost { background: #fff; }
-    .btn.sm { padding: 5px 8px; font-size: 0.72rem; border-radius: 10px; border-width: 2.5px; }
-
-    .home { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-    .card-box { background: var(--panel); border: var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow); }
-    .hero-fill {
-      flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-      background: linear-gradient(160deg, #fff9ec 0%, #ffe6c2 100%);
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input, select {
-      border: var(--line); border-radius: 12px; padding: 9px 11px; background: #fff; font-weight: 800; flex: 1; min-width: 96px;
-    }
-    .avatar-box {
-      width: 62px; height: 62px; border: var(--line); border-radius: 18px; overflow: hidden;
-      display: grid; place-items: center; background: var(--gold); flex-shrink: 0;
-    }
-    .avatar-box img, .avatar-box svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-    .sticker-btn { aspect-ratio: 1; border: 2.5px solid var(--ink); border-radius: 14px; background: #fff; padding: 3px; cursor: pointer; overflow: hidden; }
-    .sticker-btn.active { background: var(--gold); outline: 3px solid var(--crimson); }
-
-    .quick-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .chip { border: 2.5px solid var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 900; background: #fff; cursor: pointer; }
-    .chip.active { background: var(--gold); }
-
-    /* GAME TABLE */
-    .table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; position: relative; }
-    .seats {
-      flex: 0 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-      gap: 6px; max-height: 126px; overflow-y: auto;
-    }
-    .seat {
-      background: var(--panel); border: 2.5px solid var(--ink); border-radius: 13px;
-      padding: 5px 7px; display: flex; align-items: center; gap: 6px; min-width: 0;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .seat.turn { background: var(--gold); outline: 2.5px solid #fff; transform: translateY(-2px); }
-    .seat.dead { opacity: 0.46; filter: grayscale(0.85); }
-    .seat-av { width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--ink); overflow: hidden; flex-shrink: 0; background: #fff; }
-    .seat-av img, .seat-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .seat-meta { min-width: 0; font-size: 0.71rem; font-weight: 900; }
-    .seat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .stage {
-      flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-      position: relative;
-    }
-    .piles-row {
-      display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%;
-    }
-    .pile {
-      width: min(41vw, 168px); aspect-ratio: 3 / 4.1; border: var(--line); border-radius: 20px;
-      box-shadow: 0 7px 0 var(--ink); display: flex; flex-direction: column; align-items: center;
-      justify-content: space-between; position: relative; padding: 8px; text-align: center;
-      transition: transform 0.12s ease;
-    }
-    .pile.draw {
-      cursor: pointer; color: #fff; text-shadow: 0 2px 0 var(--ink);
-      background: repeating-linear-gradient(-45deg, #ff422e, #ff422e 11px, #ff713d 11px, #ff713d 22px);
-    }
-    .pile.draw:active { transform: translateY(3px) scale(0.98); }
-    .pile.draw.danger { animation: pulseDanger 0.9s infinite alternate; }
-    @keyframes pulseDanger {
-      from { box-shadow: 0 7px 0 var(--ink), 0 0 0 rgba(255,66,46,0); }
-      to   { box-shadow: 0 7px 0 var(--ink), 0 0 22px rgba(255,66,46,0.95); }
-    }
-    .pile.discard { background: var(--panel); color: var(--ink); cursor: default; justify-content: center; }
-    .risk {
-      position: absolute; top: -10px; right: -8px; background: var(--ink); color: var(--gold);
-      border: 2.5px solid var(--gold); border-radius: 999px; padding: 3px 9px; font-size: 0.72rem; font-weight: 950;
-    }
-
-    /* REACTION BAR */
-    .rx-bar {
-      display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; overflow-x: auto;
-      padding: 2px 4px;
-    }
-    .rx-btn {
-      background: var(--panel); border: 2.5px solid var(--ink); border-radius: 999px;
-      padding: 4px 10px; font-size: 1rem; cursor: pointer; box-shadow: 0 2px 0 var(--ink);
-    }
-    .rx-btn:active { transform: translateY(2px); }
-
-    /* FLOATING REACTION */
-    .rx-float {
-      position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%);
-      font-size: 4rem; z-index: 95; pointer-events: none;
-      animation: floatUp 1.05s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
-      text-shadow: 0 4px 0 var(--ink);
-    }
-    @keyframes floatUp {
-      0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.5); }
-      20%  { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
-      100% { opacity: 0; transform: translate(-50%, -115px) scale(0.95); }
-    }
-
-    /* ILLUSTRATED EK2 CARD */
-    .dock {
-      flex: 0 0 auto; background: var(--panel); border: var(--line); border-radius: 22px 22px 16px 16px;
-      padding: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
-    }
-    .hud {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-      background: var(--panel-2); border: 2px solid var(--ink); border-radius: 12px; padding: 5px 8px;
-      font-size: 0.76rem; font-weight: 900;
-    }
-    .hand { display: flex; gap: 9px; overflow-x: auto; padding: 10px 4px 6px; scroll-snap-type: x proximity; }
-
-    .ek-card {
-      flex: 0 0 144px; height: 204px; border: 3px solid var(--ink); border-radius: 16px;
-      padding: 6px; display: flex; flex-direction: column; justify-content: space-between;
-      box-shadow: 0 5px 0 var(--ink); cursor: pointer; position: relative;
-      scroll-snap-align: center;
-      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.14s ease;
-    }
-    .ek-card.sel {
-      transform: translateY(-10px) rotate(-1.5deg);
-      outline: 3.5px solid #fff;
-      box-shadow: 0 10px 0 var(--crimson);
-    }
-    .ek-card-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    }
-    .ek-badge {
-      width: 19px; height: 19px; border-radius: 6px; border: 2px solid var(--ink);
-      display: grid; place-items: center; font-size: 0.68rem; font-weight: 950; background: #fff; flex-shrink: 0;
-    }
-    .ek-title {
-      font-size: 0.7rem; font-weight: 950; line-height: 1.05; text-transform: uppercase;
-      letter-spacing: -0.02em; flex: 1; text-align: right; color: var(--ink);
-    }
-    .ek-art {
-      flex: 1; border: 2.5px solid var(--ink); border-radius: 11px; margin: 5px 0 4px;
-      display: grid; place-items: center; overflow: hidden; background: #fff;
-      box-shadow: inset 0 -4px 0 rgba(0,0,0,0.08);
-    }
-    .ek-art svg { width: 100%; height: 100%; display: block; }
-    .ek-quip {
-      font-size: 0.57rem; font-weight: 800; font-style: italic; text-align: center;
-      line-height: 1.15; color: var(--ink); background: rgba(255,255,255,0.82);
-      border-radius: 6px; padding: 2px 4px; margin-bottom: 3px;
-    }
-    .ek-ft {
-      background: var(--ink); color: #fff; border-radius: 7px; padding: 2px 5px;
-      font-size: 0.58rem; font-weight: 900; text-align: center; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.02em;
-    }
-
-    .discard-card-mini { width: 122px; height: 168px; transform: rotate(2deg); pointer-events: none; }
-
-    /* OVERLAYS */
-    .overlay {
-      position: fixed; inset: 0; z-index: 80; background: rgba(14,9,12,0.78);
-      display: none; align-items: center; justify-content: center; padding: 12px; pointer-events: none;
-    }
-    .overlay.open { display: flex; pointer-events: auto; }
-    .sheet {
-      width: min(580px, 100%); max-height: 86dvh; overflow-y: auto;
-      background: var(--panel); border: var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow);
-    }
-    .gallery-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; justify-items: center; margin: 10px 0;
-    }
-    .chat-list { display: flex; flex-direction: column; gap: 6px; max-height: 44dvh; overflow-y: auto; margin: 8px 0; }
-    .chat-msg { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 7px 9px; font-size: 0.82rem; }
-    .qa-log {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem;
-      background: #171317; color: #e2e8f0; border-radius: 12px; padding: 10px; max-height: 240px; overflow-y: auto; white-space: pre-wrap;
-    }
-    .toast {
-      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px);
-      transform: translateX(-50%); background: var(--ink); color: #fff;
-      border: 2px solid var(--gold); border-radius: 999px; padding: 7px 14px;
-      font-size: 0.8rem; font-weight: 900; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.16s;
-    }
-    .toast.show { opacity: 1; }
-
-    /* SCREEN SHAKE ON BOOM */
-    .shake { animation: shakeAnim 0.45s cubic-bezier(.36,.07,.19,.97) both; }
-    @keyframes shakeAnim {
-      10%, 90% { transform: translate3d(-4px, 0, 0); }
-      20%, 80% { transform: translate3d(6px, 0, 0); }
-      30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
-      40%, 60% { transform: translate3d(8px, 0, 0); }
-    }
-  
-    /* === ANIMATED ARCADE / COMIC TABLETOP OVERHAUL === */
-    @keyframes bgFloat {
-      0%   { background-position: 0% 0%, 100% 100%, 0 0; }
-      50%  { background-position: 20% 35%, 80% 65%, 0 0; }
-      100% { background-position: 0% 0%, 100% 100%, 0 0; }
-    }
-    @keyframes marqueePulse {
-      0%, 100% { transform: scale(1) rotate(-1deg); }
-      50%      { transform: scale(1.04) rotate(1deg); }
-    }
-    @keyframes cardDealIn {
-      0%   { opacity: 0; transform: translateY(36px) scale(0.78) rotate(-8deg); }
-      70%  { opacity: 1; transform: translateY(-4px) scale(1.03) rotate(1deg); }
-      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
-    }
     @keyframes shimmerSweep {
       0%   { left: -75%; }
       100% { left: 135%; }
     }
-    @keyframes turnGlow {
-      0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,206,41,0.55); }
-      50%      { box-shadow: 0 0 0 3px #fff, 0 0 20px rgba(255,206,41,0.95); }
+    .btn {
+      border: var(--line); border-radius: 12px; padding: 9px 12px; font-weight: 900; font-size: 0.85rem;
+      background: var(--gold); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; user-select: none;
+      position: relative; overflow: hidden;
+      transition: transform 0.1s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.1s ease;
     }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+    .btn:active:not(:disabled) { transform: translateY(2px) scale(0.98); box-shadow: 0 1px 0 var(--ink); }
+    .btn.primary { background: var(--crimson); color: #fff; }
+    .btn.primary::after {
+      content: ""; position: absolute; top: 0; left: -75%; width: 45%; height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: skewX(-20deg); animation: shimmerSweep 3.2s ease-in-out infinite; pointer-events: none;
+    }
+    .btn.cyan { background: var(--cyan); }
+    .btn.ok { background: var(--mint); color: #fff; }
+    .btn.ghost { background: #fff; }
+    .btn.sm { padding: 5px 8px; font-size: 0.7rem; border-radius: 9px; border-width: 2.5px; }
+
+    .home { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; padding-bottom: 4px; }
+    .card-box { background: var(--panel); border: var(--line); border-radius: 20px; padding: 13px; box-shadow: var(--shadow); }
+    .hero-fill {
+      flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+      background: linear-gradient(155deg, #fffaf0 0%, #ffe6be 100%);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      border: var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; font-weight: 800; flex: 1; min-width: 90px;
+    }
+    .avatar-box {
+      width: 62px; height: 62px; border: var(--line); border-radius: 18px; overflow: hidden;
+      display: grid; place-items: center; background: var(--gold); flex-shrink: 0;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .avatar-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .stat-tile { background: rgba(255,255,255,0.78); border: 2px solid var(--ink); border-radius: 11px; padding: 5px 6px; text-align: center; }
+    .stat-val { font-size: 0.96rem; font-weight: 950; line-height: 1.05; }
+    .stat-lbl { font-size: 0.6rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+
+    .sticker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .sticker-btn { border: 2.5px solid var(--ink); border-radius: 14px; background: #fff; padding: 5px; cursor: pointer; text-align: center; }
+    .sticker-btn.active { background: var(--gold); outline: 3px solid var(--crimson); }
+
+    /* GAME TABLE */
+    .table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; position: relative; }
+    .seats { flex: 0 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 3px 2px 4px; scroll-snap-type: x proximity; }
+    .seat {
+      flex: 0 0 auto; min-width: 104px; max-width: 134px;
+      background: var(--panel); border: 2.5px solid var(--ink); border-radius: 13px;
+      padding: 4px 6px; display: flex; align-items: center; gap: 5px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    @keyframes turnGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(255,206,41,0.6); }
+      50%      { box-shadow: 0 0 0 3px #fff, 0 0 20px rgba(255,206,41,1); }
+    }
+    .seat.turn { background: linear-gradient(135deg, #ffe066, #ffbe0b); animation: turnGlow 1.05s ease-in-out infinite; transform: translateY(-2px); }
+    .seat.dead { opacity: 0.44; filter: grayscale(0.85); }
+    .seat-av { width: 32px; height: 32px; border-radius: 9px; border: 2px solid var(--ink); overflow: hidden; flex-shrink: 0; background: #fff; }
+    .seat-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .seat-meta { min-width: 0; font-size: 0.67rem; font-weight: 900; }
+    .seat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .ticker {
+      flex: 0 0 auto; background: rgba(23,18,22,0.9); color: #fff;
+      border: 2px solid var(--gold); border-radius: 12px; padding: 5px 10px;
+      font-size: 0.74rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .ticker-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .ticker-phase {
+      background: var(--gold); color: var(--ink); border-radius: 999px;
+      padding: 1px 8px; font-size: 0.64rem; font-weight: 950; flex-shrink: 0;
+    }
+
+    .stage {
+      flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px; position: relative;
+    }
+    .piles-row { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; }
     @keyframes pileBob {
       0%, 100% { transform: translateY(0) rotate(-1.5deg); }
       50%      { transform: translateY(-5px) rotate(1deg); }
     }
     @keyframes fuseSpark {
-      0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-      50%      { transform: scale(1.22) rotate(12deg); filter: brightness(1.35); }
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50%      { transform: scale(1.2) rotate(10deg); }
     }
-    @keyframes emberRise {
-      0%   { transform: translateY(0) scale(1); opacity: 0.7; }
-      100% { transform: translateY(-105vh) scale(0.2); opacity: 0; }
+    @keyframes pulseDanger {
+      from { box-shadow: -4px 5px 0 #b8291a, -8px 10px 0 #171216, 0 0 0 rgba(255,62,41,0); }
+      to   { box-shadow: -4px 5px 0 #b8291a, -8px 10px 0 #171216, 0 0 26px rgba(255,62,41,0.98); }
     }
-    @keyframes slamIn {
-      0%   { opacity: 0; transform: scale(1.35) rotate(-3deg); }
-      60%  { opacity: 1; transform: scale(0.95) rotate(1deg); }
-      100% { opacity: 1; transform: scale(1) rotate(0); }
+    .pile {
+      width: min(38vw, 152px); aspect-ratio: 3 / 4.1; border: var(--line); border-radius: 18px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      position: relative; padding: 8px; text-align: center;
     }
+    .pile.draw {
+      cursor: pointer; color: #fff; text-shadow: 0 2px 0 var(--ink);
+      background: repeating-linear-gradient(-45deg, #ff3e29, #ff3e29 11px, #ff703d 11px, #ff703d 22px);
+      animation: pileBob 2.8s ease-in-out infinite;
+      box-shadow: -4px 5px 0 #b8291a, -8px 10px 0 #171216, 0 8px 18px rgba(0,0,0,0.45);
+    }
+    .pile.draw.danger { animation: pileBob 1.1s ease-in-out infinite, pulseDanger 0.75s infinite alternate; }
+    .pile.draw:active { transform: translateY(3px) scale(0.95); }
+    .bomb-hero { font-size: 2.3rem; line-height: 1; display: inline-block; animation: fuseSpark 1s ease-in-out infinite; }
+    .pile.discard { background: var(--panel); color: var(--ink); justify-content: center; box-shadow: 0 6px 0 var(--ink); }
+    .risk {
+      position: absolute; top: -10px; right: -8px; background: var(--ink); color: var(--gold);
+      border: 2.5px solid var(--gold); border-radius: 999px; padding: 2px 8px; font-size: 0.68rem; font-weight: 950;
+    }
+
+    /* Inline Drawn Card Strip (NO separate popup page!) */
+    .drawn-strip {
+      width: min(520px, 98%);
+      background: linear-gradient(135deg, #fff9db, #fff0c2);
+      border: 3px solid var(--ink); border-radius: 15px; padding: 6px 10px;
+      box-shadow: 0 4px 0 var(--ink);
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .drawn-strip.show { display: flex; animation: slamIn 0.24s ease both; }
+    .drawn-badge {
+      width: 34px; height: 46px; border-radius: 8px; border: 2px solid var(--ink);
+      overflow: hidden; flex-shrink: 0; background: #fff;
+    }
+    .drawn-badge svg { width: 100%; height: 100%; display: block; }
+    .drawn-txt { flex: 1; min-width: 0; font-size: 0.74rem; font-weight: 800; }
+    .drawn-txt strong { display: block; font-size: 0.84rem; font-weight: 950; }
+
+    .nope-card {
+      width: min(520px, 98%); background: linear-gradient(135deg, #ffe3e3, #fff5f5);
+      border: 3px solid #dc2626; border-radius: 16px; padding: 8px 10px;
+      box-shadow: 0 5px 0 #171216;
+      display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .nope-info { flex: 1; min-width: 150px; }
+    .nope-title { font-size: 0.8rem; font-weight: 950; color: #b91c1c; }
+    .nope-sub { font-size: 0.68rem; font-weight: 700; color: var(--ink); }
+    .nope-timer-track { width: 100%; height: 6px; background: rgba(0,0,0,0.14); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .nope-timer-bar { height: 100%; background: #dc2626; transition: width 0.08s linear; }
+
+    .rx-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+    .rx-btn {
+      background: var(--panel); border: 2px solid var(--ink); border-radius: 999px;
+      padding: 3px 9px; font-size: 0.95rem; cursor: pointer; box-shadow: 0 2px 0 var(--ink);
+    }
+    .rx-btn:active { transform: translateY(2px); }
+
+    /* RUMMY-STYLE ALL-IN-ONE FANNED HAND (see every card at a glance!) */
+    .dock {
+      flex: 0 0 auto; background: var(--panel); border: var(--line); border-radius: 20px 20px 14px 14px;
+      padding: 7px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 5px;
+    }
+    .hud {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      background: var(--panel-2); border: 2px solid var(--ink); border-radius: 11px; padding: 4px 7px;
+      font-size: 0.72rem; font-weight: 900;
+    }
+    .rummy-hand {
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      overflow-x: auto;
+      padding: 18px 12px 8px;
+      gap: 0;
+      scrollbar-width: thin;
+    }
+    .rummy-hand .ek-card {
+      flex: 0 0 var(--card-w, 108px);
+      height: var(--card-h, 152px);
+      margin-left: var(--overlap, -34px);
+      transform-origin: bottom center;
+      transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), margin 0.16s ease, box-shadow 0.16s ease;
+    }
+    .rummy-hand .ek-card:first-child { margin-left: 0; }
+    .rummy-hand .ek-card.sel {
+      margin-left: 6px;
+      margin-right: 12px;
+      transform: translateY(-18px) scale(1.08) rotate(0deg) !important;
+      z-index: 30;
+      outline: 3.5px solid #fff;
+      box-shadow: 0 12px 0 var(--crimson), 0 18px 26px rgba(0,0,0,0.5);
+    }
+
+    @keyframes cardDealIn {
+      0%   { opacity: 0; transform: translateY(34px) scale(0.75) rotate(-8deg); }
+      70%  { opacity: 1; transform: translateY(-3px) scale(1.03) rotate(1deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+    }
+    .ek-card {
+      border: 3px solid var(--ink); border-radius: 14px;
+      padding: 4px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 4px 0 var(--ink); cursor: pointer; position: relative;
+      overflow: hidden;
+      animation: cardDealIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    }
+    .ek-card::before {
+      content: ""; position: absolute; top: -10%; left: -80%; width: 42%; height: 120%;
+      background: linear-gradient(110deg, transparent, rgba(255,255,255,0.62), transparent);
+      transform: skewX(-22deg); pointer-events: none; opacity: 0;
+    }
+    .ek-card:hover::before, .ek-card.sel::before { opacity: 1; animation: shimmerSweep 0.65s ease forwards; }
+
+    .ek-card-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+    .ek-badge {
+      width: 17px; height: 17px; border-radius: 5px; border: 2px solid var(--ink);
+      display: grid; place-items: center; font-size: 0.62rem; font-weight: 950; background: #fff; flex-shrink: 0;
+    }
+    .ek-title { font-size: 0.58rem; font-weight: 950; line-height: 1.02; text-transform: uppercase; letter-spacing: -0.02em; flex: 1; text-align: right; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ek-art { flex: 1; border: 2px solid var(--ink); border-radius: 8px; margin: 3px 0 2px; display: grid; place-items: center; overflow: hidden; background: #fff; }
+    .ek-art svg { width: 100%; height: 100%; display: block; }
+    .ek-quip {
+      font-size: 0.48rem; font-weight: 800; font-style: italic; text-align: center;
+      line-height: 1.05; color: var(--ink); background: rgba(255,255,255,0.88);
+      border-radius: 4px; padding: 1px 2px; margin-bottom: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ek-ft { background: var(--ink); color: #fff; border-radius: 5px; padding: 2px 3px; font-size: 0.48rem; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .discard-card-mini { width: 122px; height: 170px; transform: rotate(2deg); pointer-events: none; animation: none; }
+
+    @keyframes floatUp {
+      0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.5); }
+      20%  { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -115px) scale(0.95); }
+    }
+    .rx-float { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 3.8rem; z-index: 95; pointer-events: none; animation: floatUp 1.05s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+
     @keyframes actionPop {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(-8deg); }
       20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(2deg); }
       75%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
       100% { opacity: 0; transform: translate(-50%, -68%) scale(0.9); }
     }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background-image:
-        radial-gradient(rgba(255,255,255,0.05) 1.5px, transparent 1.5px),
-        radial-gradient(rgba(255,66,46,0.06) 2px, transparent 2px);
-      background-size: 26px 26px, 44px 44px;
-      background-position: 0 0, 14px 14px;
-      animation: bgFloat 16s ease-in-out infinite;
-    }
-
-    .app { position: relative; z-index: 2; }
-
-    /* Floating ambient embers */
-    .ember-layer {
-      position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
-    }
-    .ember {
-      position: absolute; bottom: -18px; width: 7px; height: 7px; border-radius: 50%;
-      background: radial-gradient(circle, #ffea70 0%, #ff422e 70%, transparent 100%);
-      animation: emberRise linear infinite;
-      opacity: 0;
-    }
-
-    /* Animated hero marquee */
-    .brand span:first-child {
-      display: inline-block;
-      animation: marqueePulse 3.2s ease-in-out infinite;
-    }
-
-    /* Shiny comic buttons */
-    .btn {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.12s ease;
-    }
-    .btn.primary::after {
-      content: "";
-      position: absolute; top: 0; left: -75%; width: 45%; height: 100%;
-      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
-      transform: skewX(-20deg);
-      animation: shimmerSweep 3.4s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    /* Active seat turn glow */
-    .seat.turn {
-      animation: turnGlow 1.15s ease-in-out infinite;
-      background: linear-gradient(135deg, #ffe066, #ffbe0b);
-    }
-
-    /* Stacked 3D tabletop draw pile */
-    .pile.draw {
-      animation: pileBob 2.8s ease-in-out infinite;
-      box-shadow:
-        -4px 5px 0 #b8291a,
-        -8px 10px 0 #171216,
-        0 8px 18px rgba(0,0,0,0.45);
-    }
-    .pile.draw:hover {
-      animation-play-state: paused;
-      transform: translateY(-4px) scale(1.03) rotate(0deg);
-    }
-    .pile.draw .bomb-hero {
-      font-size: 2.6rem;
-      line-height: 1;
-      display: inline-block;
-      animation: fuseSpark 1.1s ease-in-out infinite;
-    }
-    .pile.draw.danger .bomb-hero {
-      animation: fuseSpark 0.38s ease-in-out infinite;
-    }
-
-    /* Card deal-in animation + glossy sheen on hover/select */
-    .ek-card {
-      animation: cardDealIn 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
-      overflow: hidden;
-    }
-    .ek-card::before {
-      content: "";
-      position: absolute; top: -10%; left: -80%; width: 40%; height: 120%;
-      background: linear-gradient(110deg, transparent, rgba(255,255,255,0.55), transparent);
-      transform: skewX(-22deg);
-      pointer-events: none;
-      opacity: 0;
-    }
-    .ek-card:hover::before, .ek-card.sel::before {
-      opacity: 1;
-      animation: shimmerSweep 0.75s ease forwards;
-    }
-    .ek-card.sel {
-      transform: translateY(-14px) rotate(-2deg) scale(1.05);
-      outline: 3.5px solid #fff;
-      box-shadow: 0 12px 0 var(--crimson), 0 18px 26px rgba(0,0,0,0.45);
-      z-index: 6;
-    }
-
-    /* Comic action banner overlay */
     .action-banner {
-      position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%);
-      background: var(--gold); color: var(--ink);
-      border: 4px solid var(--ink); border-radius: 18px;
-      padding: 10px 22px; font-size: 1.35rem; font-weight: 950;
-      text-transform: uppercase; letter-spacing: 0.03em;
-      box-shadow: 0 8px 0 var(--ink), 0 14px 32px rgba(0,0,0,0.55);
+      position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%);
+      background: var(--gold); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px;
+      padding: 8px 18px; font-size: 1.2rem; font-weight: 950; text-transform: uppercase;
+      box-shadow: 0 7px 0 var(--ink), 0 12px 26px rgba(0,0,0,0.5);
       z-index: 98; pointer-events: none; white-space: nowrap;
       animation: actionPop 1.15s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
     }
@@ -423,20 +340,93 @@
     .action-banner.boom { background: #171216; color: #ffce29; border-color: #ff422e; }
     .action-banner.defuse { background: #1fc45d; color: #fff; }
 
-    /* Modal slam-in */
-    .overlay.open .sheet {
-      animation: slamIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+    }
+    .confetti-piece { position: fixed; top: 0; width: 10px; height: 14px; z-index: 99; pointer-events: none; animation: confettiFall 2.4s linear forwards; }
+
+    @keyframes slamIn {
+      0%   { opacity: 0; transform: scale(1.25) rotate(-2deg); }
+      60%  { opacity: 1; transform: scale(0.97) rotate(0.5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0); }
+    }
+    @keyframes shakeAnim {
+      10%, 90% { transform: translate3d(-4px, 0, 0); }
+      20%, 80% { transform: translate3d(6px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+      40%, 60% { transform: translate3d(8px, 0, 0); }
+    }
+    .shake { animation: shakeAnim 0.45s cubic-bezier(.36,.07,.19,.97) both; }
+
+    .overlay { position: fixed; inset: 0; z-index: 80; background: rgba(14,9,12,0.8); display: none; align-items: center; justify-content: center; padding: 12px; pointer-events: none; }
+    .overlay.open { display: flex; pointer-events: auto; }
+    .overlay.open .sheet { animation: slamIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+    .sheet { width: min(560px, 100%); max-height: 86dvh; overflow-y: auto; background: var(--panel); border: var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow); }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 8px; justify-items: center; margin: 10px 0; }
+    .chat-list { display: flex; flex-direction: column; gap: 6px; max-height: 44dvh; overflow-y: auto; margin: 8px 0; }
+    .chat-msg { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 7px 9px; font-size: 0.82rem; }
+    .qa-log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; background: #171317; color: #e2e8f0; border-radius: 12px; padding: 10px; max-height: 240px; overflow-y: auto; white-space: pre-wrap; }
+    .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); background: var(--ink); color: #fff; border: 2px solid var(--gold); border-radius: 999px; padding: 7px 14px; font-size: 0.8rem; font-weight: 900; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.16s; }
+    .toast.show { opacity: 1; }
+  
+    .target-bar {
+      width: min(540px, 98%);
+      background: linear-gradient(135deg, #fff5f5, #ffe3e3);
+      border: 3px solid var(--ink); border-radius: 16px; padding: 8px 10px;
+      box-shadow: 0 5px 0 var(--ink);
+      display: none; flex-direction: column; gap: 6px;
+    }
+    .target-bar.show { display: flex; animation: slamIn 0.22s ease both; }
+    .target-title { font-size: 0.78rem; font-weight: 950; color: #b91c1c; }
+    .target-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .target-pill {
+      border: 2.5px solid var(--ink); border-radius: 999px; padding: 5px 11px;
+      background: #fff; font-size: 0.76rem; font-weight: 900; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .target-pill.active { background: var(--gold); outline: 2.5px solid var(--crimson); }
+    .pair-tip {
+      font-size: 0.68rem; font-weight: 800; color: var(--muted);
+    }
+
+  
+    .slider-deck-preview {
+      display: flex; flex-direction: column; gap: 3px;
+      background: #171216; border: 2.5px solid var(--ink); border-radius: 14px;
+      padding: 8px; margin: 8px 0; max-height: 170px; overflow-y: auto;
+    }
+    .deck-slot-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.72rem; font-weight: 800; color: #e2e8f0;
+      padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.06);
+    }
+    .deck-slot-row.bomb-here {
+      background: linear-gradient(90deg, #ff3e29, #ffce29);
+      color: #171216; font-weight: 950;
+    }
+    .target-pill.chosen {
+      background: var(--gold); outline: 3px solid var(--crimson); transform: scale(1.04);
     }
 
   </style>
 </head>
 <body>
-<div class="ember-layer" aria-hidden="true"><div class="ember" style="left:5%;animation-duration:5.0s;animation-delay:-0.0s"></div><div class="ember" style="left:16%;animation-duration:6.8s;animation-delay:-1.1s"></div><div class="ember" style="left:27%;animation-duration:8.6s;animation-delay:-2.2s"></div><div class="ember" style="left:38%;animation-duration:10.4s;animation-delay:-3.3s"></div><div class="ember" style="left:49%;animation-duration:12.2s;animation-delay:-4.4s"></div><div class="ember" style="left:60%;animation-duration:5.0s;animation-delay:-5.5s"></div><div class="ember" style="left:71%;animation-duration:6.8s;animation-delay:-6.6s"></div><div class="ember" style="left:82%;animation-duration:8.6s;animation-delay:-7.7s"></div><div class="ember" style="left:93%;animation-duration:10.4s;animation-delay:-8.8s"></div><div class="ember" style="left:8%;animation-duration:12.2s;animation-delay:-9.9s"></div></div>
+<div class="ember-layer" aria-hidden="true">
+  <div class="ember" style="left:6%;animation-duration:5.5s;animation-delay:0s"></div>
+  <div class="ember" style="left:19%;animation-duration:7.2s;animation-delay:-1.4s"></div>
+  <div class="ember" style="left:34%;animation-duration:8.8s;animation-delay:-2.9s"></div>
+  <div class="ember" style="left:49%;animation-duration:6.4s;animation-delay:-1.1s"></div>
+  <div class="ember" style="left:64%;animation-duration:9.5s;animation-delay:-3.7s"></div>
+  <div class="ember" style="left:79%;animation-duration:6.1s;animation-delay:-0.8s"></div>
+  <div class="ember" style="left:92%;animation-duration:8.0s;animation-delay:-2.2s"></div>
+</div>
+
 <div class="app" id="appRoot">
   <div id="errBanner"></div>
   <header class="topbar">
     <div class="brand">
-      <span>💣 EK2</span>
+      <span>💣 EK</span>
       <span class="pill" id="modePill">LOCAL</span>
     </div>
     <div class="actions">
@@ -452,26 +442,32 @@
   <section class="home" id="homeView">
     <div class="card-box hero-fill">
       <div>
-        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
           <div class="row" style="flex:1;min-width:0">
             <div class="avatar-box" id="homeAvatar"></div>
             <div style="min-width:0">
               <div style="font-weight:950;font-size:1.12rem" id="homeName">Sir Purrs-a-Lot</div>
-              <div style="font-size:0.74rem;color:var(--muted);font-weight:800">EK2 Illustrated Cards • 2+ Unlimited • Party Deck</div>
+              <div style="font-size:0.74rem;color:var(--muted);font-weight:800">Custom Count or Room Roster • Party Pack</div>
             </div>
           </div>
           <button type="button" class="btn sm ghost" id="btnEditProfile">Edit</button>
         </div>
 
-        <div class="row" style="margin-bottom:8px">
-          <label for="tableSizeInput" style="font-size:0.82rem;font-weight:900">Players (2+):</label>
-          <input type="number" id="tableSizeInput" min="2" value="6" style="max-width:96px" />
+        <div class="stats-strip" style="margin-bottom:10px">
+          <div class="stat-tile"><div class="stat-val" id="statPlayed">0</div><div class="stat-lbl">Played</div></div>
+          <div class="stat-tile"><div class="stat-val" id="statWins">0</div><div class="stat-lbl">Wins</div></div>
+          <div class="stat-tile"><div class="stat-val" id="statBooms">0</div><div class="stat-lbl">Booms</div></div>
         </div>
-        <div class="quick-strip" style="margin-bottom:12px">
-          <button type="button" class="chip" data-size="2">2P</button>
-          <button type="button" class="chip active" data-size="6">6P</button>
-          <button type="button" class="chip" data-size="10">10P</button>
-          <button type="button" class="chip" data-size="15">15P</button>
+
+        <div class="row" style="margin-bottom:8px">
+          <label for="tableSizeInput" style="font-size:0.8rem;font-weight:900">Bot Match Players (2+):</label>
+          <input type="number" id="tableSizeInput" min="2" placeholder="e.g. 4, 7, 12" style="max-width:110px" />
+          <label for="botSpeedSelect" style="font-size:0.8rem;font-weight:900">Bot Speed:</label>
+          <select id="botSpeedSelect" style="max-width:128px">
+            <option value="2200">Chill (2.2s)</option>
+            <option value="1500" selected>Normal (1.5s)</option>
+            <option value="850">Fast (0.85s)</option>
+          </select>
         </div>
       </div>
 
@@ -489,10 +485,10 @@
       </div>
       <div id="rosterRow" class="row" style="display:none;margin-top:10px">
         <span class="pill" id="rosterCode">ROOM: -----</span>
-        <span class="pill" id="rosterCount">0 players</span>
+        <span class="pill" id="rosterCount">0 joined</span>
         <button type="button" class="btn sm ghost" id="btnCopyInvite">Copy Link</button>
         <button type="button" class="btn sm cyan" id="btnAddBot">+ Bot</button>
-        <button type="button" class="btn sm ok" id="btnStartGame">Start</button>
+        <button type="button" class="btn sm ok" id="btnStartGame">Start with Joined</button>
       </div>
       <div class="seats" id="lobbySeats" style="margin-top:10px"></div>
     </div>
@@ -501,30 +497,65 @@
   <section class="table" id="tableView" style="display:none">
     <div class="seats" id="seatsGrid"></div>
 
+    <div class="ticker">
+      <div class="ticker-main" id="turnText">Ready</div>
+      <span class="ticker-phase" id="phaseBadge">PLAY</span>
+    </div>
+
     <div class="stage">
       <div class="piles-row">
         <button type="button" class="pile draw" id="drawBtn">
           <span class="risk" id="riskBadge">0%</span>
-          <div style="font-size:0.72rem;font-weight:900;opacity:0.9">TAP TO</div>
-          <div style="font-size:1.5rem;font-weight:950;letter-spacing:0.03em">DRAW</div>
+          <div style="font-size:0.66rem;font-weight:900;opacity:0.9">END TURN</div>
+          <div style="font-size:1.38rem;font-weight:950">DRAW</div>
           <div class="bomb-hero">💣</div>
           <div>
-            <div id="deckCount" style="font-size:0.86rem;font-weight:950">0 cards</div>
-            <div id="turnsCount" style="font-size:0.7rem;font-weight:800">1 turn</div>
+            <div id="deckCount" style="font-size:0.82rem;font-weight:950">0 cards</div>
+            <div id="turnsCount" style="font-size:0.66rem;font-weight:800">1 turn</div>
           </div>
         </button>
 
         <div class="pile discard" id="discardSlot">
-          <div style="font-size:0.72rem;font-weight:900;color:var(--muted)">DISCARD</div>
-          <div style="font-size:0.78rem;font-weight:800;margin-top:6px">Empty</div>
+          <div style="font-size:0.7rem;font-weight:900;color:var(--muted)">DISCARD</div>
+          <div style="font-size:0.75rem;font-weight:800;margin-top:6px">Empty</div>
         </div>
+      </div>
+
+      <!-- Inline Drawn Card Strip (stays on the table, no separate popup page) -->
+      <div class="drawn-strip" id="drawnStrip">
+        <div class="drawn-badge" id="drawnArt"></div>
+        <div class="drawn-txt">
+          <strong id="drawnTitle">Drew Card</strong>
+          <span id="drawnQuip"></span>
+        </div>
+        <button type="button" class="btn sm ghost" id="btnHideDrawn">✕</button>
+      </div>
+
+      <div class="nope-card" id="nopeCard" style="display:none">
+        <div class="nope-info">
+          <div class="nope-title" id="nopeTitle">Action Played!</div>
+          <div class="nope-sub" id="nopeSub">Tap Cancel (NOPE) to stop it, or Allow Now.</div>
+          <div class="nope-timer-track"><div class="nope-timer-bar" id="nopeBar" style="width:100%"></div></div>
+        </div>
+        <div class="row" style="gap:5px">
+          <button type="button" class="btn sm primary" id="btnNope">🚫 Cancel (NOPE)</button>
+          <button type="button" class="btn sm ok" id="btnResolve">✅ Allow Now</button>
+        </div>
+      </div>
+
+            <div class="target-bar" id="targetBar">
+        <div class="row" style="justify-content:space-between">
+          <span class="target-title" id="targetTitle">🎯 Pick who to steal from:</span>
+          <button type="button" class="btn sm ghost" id="btnCancelTarget">Cancel</button>
+        </div>
+        <div class="target-pills" id="targetPills"></div>
       </div>
 
       <div class="rx-bar">
         <button type="button" class="rx-btn" data-rx="😱">😱</button>
         <button type="button" class="rx-btn" data-rx="🔥">🔥</button>
         <button type="button" class="rx-btn" data-rx="🚫">🚫</button>
-        <button type="button" class="rx-btn" data-rx="😂">😂</button>
+        <button type="button" class="rx-btn" data-rx="😂</button>
         <button type="button" class="rx-btn" data-rx="👀">👀</button>
         <button type="button" class="rx-btn" data-rx="💀">💀</button>
       </div>
@@ -532,18 +563,18 @@
 
     <div class="dock">
       <div class="hud">
-        <span id="turnText">Ready</span>
-        <div class="row" style="gap:4px">
+        <div class="hand-controls">
+          <span id="handCountLabel">Hand: 0</span> <span class="pair-tip" id="pairHint">Tap 2 matching cats (or Cat + Feral) to steal</span>
           <button type="button" class="btn sm ghost" id="btnChat">💬 <span id="chatBadge">0</span></button>
-          <button type="button" class="btn sm primary" id="btnPlay" disabled>Play</button>
-          <button type="button" class="btn sm cyan" id="btnPair" disabled>Pair</button>
-          <button type="button" class="btn sm primary" id="btnNope" style="display:none">NOPE!</button>
-          <button type="button" class="btn sm ok" id="btnResolve" style="display:none">Resolve</button>
+        </div>
+        <div class="row" style="gap:4px">
+          <button type="button" class="btn sm primary" id="btnPlay" disabled>Play Card</button>
+          <button type="button" class="btn sm cyan" id="btnPair" disabled>Play Pair</button>
           <button type="button" class="btn sm ghost" id="btnLobby">Lobby</button>
           <button type="button" class="btn sm" id="btnRematch" style="display:none">Rematch</button>
         </div>
       </div>
-      <div class="hand" id="handRow"></div>
+      <div class="rummy-hand" id="handRow"></div>
     </div>
   </section>
 </div>
@@ -565,19 +596,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const PUBLIC_APP_URL = "";
   const DEFAULT_FIREBASE_URL = "https://exploding-kittens-pwa-ec280-default-rtdb.firebaseio.com";
   const MIN_PLAYERS = 2;
-const EMOJI_DPS = [
-    { id: "dp1", dp: "😼💣", name: "Sir Purrs-a-Lot",     bg: "#ffcf29", tag: "Fuse is lit" },
-    { id: "dp2", dp: "🌮🧨", name: "Taco Terrorist",      bg: "#ff922b", tag: "Crunch & boom" },
-    { id: "dp3", dp: "👑😿", name: "His Majesty Meow",    bg: "#f783ac", tag: "Judges your hand" },
-    { id: "dp4", dp: "🥔🕶️", name: "Spud McCool",         bg: "#ffd43b", tag: "Raw starch energy" },
-    { id: "dp5", dp: "🍉😾", name: "Cattermelon",         bg: "#69db7c", tag: "Seeded & salty" },
-    { id: "dp6", dp: "🌈🤮", name: "Rainbow Ralph",       bg: "#74c0fc", tag: "Maximum puke" },
-    { id: "dp7", dp: "🧔🔮", name: "Beard Prophet",       bg: "#ced4da", tag: "Saw your doom" },
-    { id: "dp8", dp: "👽🐟", name: "Area 51 Whiskers",    bg: "#b197fc", tag: "Abducts Defuse" },
-    { id: "dp9", dp: "🔥🐾", name: "Arson Paws",          bg: "#ff6b6b", tag: "No regrets" },
-    { id: "dp10", dp: "💀🎀", name: "Graveyard Bow",      bg: "#e599f7", tag: "Cute & fatal" },
-    { id: "dp11", dp: "🤡🧶", name: "Yarn Jester",        bg: "#ffe8cc", tag: "Tangled logic" },
-    { id: "dp12", dp: "🫠📦", name: "Box Melted",         bg: "#99e9f2", tag: "Fits = sits" }
+
+  const EMOJI_DPS = [
+    { id: "dp1", dp: "😼💣", name: "Sir Purrs-a-Lot",     bg: "#ffcf29" },
+    { id: "dp2", dp: "🌮🧨", name: "Taco Terrorist",      bg: "#ff922b" },
+    { id: "dp3", dp: "👑😿", name: "His Majesty Meow",    bg: "#f783ac" },
+    { id: "dp4", dp: "🥔🕶️", name: "Spud McCool",         bg: "#ffd43b" },
+    { id: "dp5", dp: "🍉😾", name: "Cattermelon",         bg: "#69db7c" },
+    { id: "dp6", dp: "🌈🤮", name: "Rainbow Ralph",       bg: "#74c0fc" },
+    { id: "dp7", dp: "🧔🔮", name: "Beard Prophet",       bg: "#ced4da" },
+    { id: "dp8", dp: "👽🐟", name: "Area 51 Whiskers",    bg: "#b197fc" },
+    { id: "dp9", dp: "🔥🐾", name: "Arson Paws",          bg: "#ff6b6b" },
+    { id: "dp10", dp: "💀🎀", name: "Graveyard Bow",      bg: "#e599f7" },
+    { id: "dp11", dp: "🤡🧶", name: "Yarn Jester",        bg: "#ffe8cc" },
+    { id: "dp12", dp: "🫠📦", name: "Box Melted",         bg: "#99e9f2" }
   ];
   const FUNNY_NAMES = EMOJI_DPS.map(d => d.name);
 
@@ -586,162 +618,46 @@ const EMOJI_DPS = [
     const dp = typeof idOrObj === "string"
       ? (EMOJI_DPS.find(x => x.id === idOrObj) || EMOJI_DPS[0])
       : (idOrObj || EMOJI_DPS[0]);
-    return `<div style="width:100%;height:100%;background:${dp.bg};display:flex;align-items:center;justify-content:center;font-size:1.35em;font-weight:950;letter-spacing:-0.08em;line-height:1;user-select:none">${escHtml(dp.dp)}</div>`;
+    return `<div style="width:100%;height:100%;background:${dp.bg};display:flex;align-items:center;justify-content:center;font-size:1.25em;font-weight:950;letter-spacing:-0.08em;line-height:1;user-select:none">${escHtml(dp.dp)}</div>`;
   }
 
-  /* EK2-STYLE METADATA, FUNNY QUIPS, AND RICH COMIC SVG ART */
   const CARD_META = {
-    EXPLODING_KITTEN: { name: "Exploding Kitten", badge: "!", bg: "#ffe2dc", border: "#ff422e", quip: "Show this immediately. You exploded.", hint: "DEFUSE OR DIE" },
-    DEFUSE:           { name: "Defuse",           badge: "♥", bg: "#dcfce7", border: "#1fc45d", quip: "Via laser pointer & catnip therapy.", hint: "HIDE KITTEN IN DECK" },
+    EXPLODING_KITTEN: { name: "Exploding Kitten", badge: "!", bg: "#ffe2dc", border: "#ff3e29", quip: "Show this immediately. You exploded.", hint: "DEFUSE OR DIE" },
+    DEFUSE:           { name: "Defuse",           badge: "♥", bg: "#dcfce7", border: "#1bc45b", quip: "Laser pointer & emergency catnip.", hint: "HIDE KITTEN IN DECK" },
     ATTACK:           { name: "Attack",           badge: "2", bg: "#ffedd5", border: "#f97316", quip: "End turn. Next fool takes 2 turns.", hint: "STACK +2 TURNS" },
-    SKIP:             { name: "Skip",             badge: "»", bg: "#e0f2fe", border: "#0ea5e9", quip: "Crab-walk away from responsibilities.", hint: "END TURN NO DRAW" },
-    DRAW_BOTTOM:      { name: "Draw Bottom",      badge: "↓", bg: "#ccfbf1", border: "#14b8a6", quip: "End turn by grabbing from the butt.", hint: "DRAW BOTTOM CARD" },
-    SHUFFLE:          { name: "Shuffle",          badge: "⇄", bg: "#f3e8ff", border: "#a855f7", quip: "Shake the box till God cries.", hint: "SHUFFLE DRAW PILE" },
+    SKIP:             { name: "Skip",             badge: "»", bg: "#e0f2fe", border: "#0ea5e9", quip: "Crab-walk away from danger.", hint: "END TURN NO DRAW" },
+    DRAW_BOTTOM:      { name: "Draw Bottom",      badge: "↓", bg: "#ccfbf1", border: "#14b8a6", quip: "Pull politely from the bottom.", hint: "DRAW BOTTOM CARD" },
+    SHUFFLE:          { name: "Shuffle",          badge: "⇄", bg: "#f3e8ff", border: "#a855f7", quip: "Shake the deck till God cries.", hint: "SHUFFLE DRAW PILE" },
     FAVOR:            { name: "Favor",            badge: "★", bg: "#fce7f3", border: "#ec4899", quip: "A cat owes you a tiny ransom.", hint: "STEAL 1 CARD" },
     SEE_FUTURE:       { name: "See Future",       badge: "◉", bg: "#fef9c3", border: "#eab308", quip: "Consult the all-seeing hairball.", hint: "PEEK TOP 3 CARDS" },
     ALTER_FUTURE:     { name: "Alter Future",     badge: "✧", bg: "#ede9fe", border: "#7c3aed", quip: "Play god with the next 3 draws.", hint: "REORDER TOP 3" },
-    NOPE:             { name: "Nope",             badge: "✕", bg: "#fee2e2", border: "#dc2626", quip: "Stop any action. Even another Nope.", hint: "CANCEL ACTION" },
-    CAT_FERAL:        { name: "Feral Cat",        badge: "W", bg: "#e0e7ff", border: "#6366f1", quip: "Unleash chaos. Counts as any cat.", hint: "WILDCARD PAIR" },
-    CAT_TACO:         { name: "Taco Cat",         badge: "C", bg: "#ffedd5", border: "#fb923c", quip: "I am a palindrome. Feed me.", hint: "PAIR TO STEAL" },
+    NOPE:             { name: "Nope",             badge: "✕", bg: "#fee2e2", border: "#dc2626", quip: "Cancel any play. Even a Nope.", hint: "BLOCK ANY ACTION" },
+    CAT_FERAL:        { name: "Feral Cat",        badge: "W", bg: "#e0e7ff", border: "#6366f1", quip: "Wild chaos. Counts as any cat.", hint: "WILDCARD PAIR" },
+    CAT_TACO:         { name: "Taco Cat",         badge: "C", bg: "#ffedd5", border: "#fb923c", quip: "Palindrome cat. Demands salsa.", hint: "PAIR TO STEAL" },
     CAT_BEARD:        { name: "Beard Cat",        badge: "C", bg: "#f1f5f9", border: "#64748b", quip: "His beard has a smaller beard.", hint: "PAIR TO STEAL" },
-    CAT_POTATO:       { name: "Hairy Potato",     badge: "C", bg: "#fef3c7", border: "#d97706", quip: "Starch with deeply unsettling fur.", hint: "PAIR TO STEAL" },
-    CAT_WATERMELON:   { name: "Cattermelon",      badge: "C", bg: "#dcfce7", border: "#16a34a", quip: "Juicy, seedy, mildly judging you.", hint: "PAIR TO STEAL" },
-    CAT_RAINBOW:      { name: "Rainbow Ralph",    badge: "C", bg: "#ffe4e6", border: "#f43f5e", quip: "Majestic puke of pure friendship.", hint: "PAIR TO STEAL" }
+    CAT_POTATO:       { name: "Hairy Potato",     badge: "C", bg: "#fef3c7", border: "#d97706", quip: "Starch with deeply weird fur.", hint: "PAIR TO STEAL" },
+    CAT_WATERMELON:   { name: "Cattermelon",      badge: "C", bg: "#dcfce7", border: "#16a34a", quip: "Juicy, seedy, judging you.", hint: "PAIR TO STEAL" },
+    CAT_RAINBOW:      { name: "Rainbow Ralph",    badge: "C", bg: "#ffe4e6", border: "#f43f5e", quip: "Majestic puke of pure joy.", hint: "PAIR TO STEAL" }
   };
 
   function cardArtSvg(type) {
     const arts = {
-      EXPLODING_KITTEN: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#2b0c0c"/>
-        <polygon points="60,4 72,28 98,16 86,40 114,50 86,62 96,86 70,74 60,94 48,74 22,86 34,62 6,50 34,40 22,16 48,28" fill="#ff7b00" stroke="#171216" stroke-width="2.5"/>
-        <polygon points="60,16 69,34 89,26 78,44 98,52 78,60 88,76 68,68 60,82 52,68 32,76 42,60 22,52 42,44 31,26 51,34" fill="#ffce29"/>
-        <circle cx="60" cy="54" r="21" fill="#171216" stroke="#fff" stroke-width="2.5"/>
-        <path d="M44 40l4-10 8 7M76 40l-4-10-8 7" fill="#171216" stroke="#fff" stroke-width="2"/>
-        <circle cx="52" cy="51" r="5" fill="#fff"/><circle cx="68" cy="51" r="5" fill="#fff"/>
-        <circle cx="53" cy="51" r="2" fill="#ff422e"/><circle cx="67" cy="51" r="2" fill="#ff422e"/>
-        <path d="M51 63q9 6 18 0" stroke="#ffce29" stroke-width="3" fill="none" stroke-linecap="round"/>
-      </svg>`,
-      DEFUSE: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#dcfce7"/>
-        <path d="M12 84L76 22" stroke="#ff422e" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>
-        <circle cx="78" cy="20" r="8" fill="#ff422e"/><circle cx="78" cy="20" r="4" fill="#fff"/>
-        <circle cx="38" cy="60" r="18" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <path d="M24 48l3-10 8 6M52 48l-3-10-8 6" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <circle cx="33" cy="58" r="3" fill="#171216"/><circle cx="44" cy="58" r="3" fill="#171216"/>
-        <ellipse cx="38" cy="66" rx="5" ry="3" fill="#ff6b6b"/>
-        <path d="M58 62h38l8 16H50z" fill="#1fc45d" stroke="#171216" stroke-width="2.5"/>
-        <text x="77" y="74" font-size="9" font-weight="900" text-anchor="middle" fill="#fff">SAFE</text>
-      </svg>`,
-      ATTACK: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#ffedd5"/>
-        <path d="M0 96L40 0h40l40 96z" fill="#fed7aa"/>
-        <polygon points="72,6 32,52 58,52 50,90 92,42 64,42" fill="#ff6d00" stroke="#171216" stroke-width="3.5" stroke-linejoin="round"/>
-        <circle cx="28" cy="28" r="13" fill="#fff" stroke="#171216" stroke-width="2.5"/>
-        <path d="M20 26l6 3M36 26l-6 3" stroke="#171216" stroke-width="2.5"/>
-        <circle cx="94" cy="70" r="12" fill="#171216"/>
-        <text x="94" y="75" font-size="13" font-weight="950" text-anchor="middle" fill="#ffce29">+2</text>
-      </svg>`,
-      SKIP: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#e0f2fe"/>
-        <path d="M12 24l36 24-36 24V24z" fill="#2bc4f6" stroke="#171216" stroke-width="3.5" stroke-linejoin="round"/>
-        <path d="M46 24l36 24-36 24V24z" fill="#0284c7" stroke="#171216" stroke-width="3.5" stroke-linejoin="round"/>
-        <circle cx="90" cy="48" r="18" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <path d="M80 38l2-8 6 4M100 38l-2-8-6 4" fill="#fff" stroke="#171216" stroke-width="2.5"/>
-        <path d="M82 47h5M93 47h5" stroke="#171216" stroke-width="3" stroke-linecap="round"/>
-        <path d="M85 55q5-3 10 0" stroke="#171216" stroke-width="2.5" fill="none"/>
-      </svg>`,
-      DRAW_BOTTOM: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#ccfbf1"/>
-        <rect x="28" y="14" width="64" height="12" rx="4" fill="#fff" stroke="#171216" stroke-width="2.5"/>
-        <rect x="28" y="28" width="64" height="12" rx="4" fill="#e2e8f0" stroke="#171216" stroke-width="2.5"/>
-        <rect x="28" y="42" width="64" height="12" rx="4" fill="#cbd5e1" stroke="#171216" stroke-width="2.5"/>
-        <path d="M60 56v24M46 68l14 14 14-14" stroke="#0f766e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="60" y="23" font-size="8" font-weight="900" text-anchor="middle" fill="#171216">DECK</text>
-      </svg>`,
-      SHUFFLE: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#f3e8ff"/>
-        <rect x="18" y="24" width="38" height="52" rx="6" transform="rotate(-14 37 50)" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <rect x="64" y="24" width="38" height="52" rx="6" transform="rotate(14 83 50)" fill="#d8b4fe" stroke="#171216" stroke-width="3"/>
-        <path d="M22 38c24 0 36 28 72 28M22 66c24 0 36-28 72-28" stroke="#7e22ce" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <polygon points="94,32 106,38 94,44" fill="#7e22ce"/>
-        <polygon points="94,60 106,66 94,72" fill="#7e22ce"/>
-      </svg>`,
-      FAVOR: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#fce7f3"/>
-        <path d="M60 80S18 56 18 32a18 18 0 0 1 42-6 18 18 0 0 1 42 6c0 24-42 48-42 48z" fill="#ec4899" stroke="#171216" stroke-width="3.5"/>
-        <circle cx="50" cy="40" r="6" fill="#fff"/><circle cx="70" cy="40" r="6" fill="#fff"/>
-        <circle cx="50" cy="40" r="3" fill="#171216"/><circle cx="70" cy="40" r="3" fill="#171216"/>
-        <path d="M52 54q8 6 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
-      </svg>`,
-      SEE_FUTURE: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#fef9c3"/>
-        <ellipse cx="60" cy="48" rx="44" ry="26" fill="#fff" stroke="#171216" stroke-width="3.5"/>
-        <circle cx="60" cy="48" r="18" fill="#eab308" stroke="#171216" stroke-width="3"/>
-        <circle cx="60" cy="48" r="9" fill="#171216"/>
-        <circle cx="54" cy="42" r="4" fill="#fff"/>
-        <text x="60" y="18" font-size="11" font-weight="950" text-anchor="middle" fill="#a16207">TOP 3</text>
-      </svg>`,
-      ALTER_FUTURE: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#ede9fe"/>
-        <circle cx="60" cy="48" r="34" fill="#ddd6fe" stroke="#6d28d9" stroke-width="4" stroke-dasharray="14 8"/>
-        <rect x="26" y="34" width="22" height="30" rx="4" fill="#fff" stroke="#171216" stroke-width="2.5"/>
-        <rect x="49" y="28" width="22" height="30" rx="4" fill="#ffce29" stroke="#171216" stroke-width="2.5"/>
-        <rect x="72" y="34" width="22" height="30" rx="4" fill="#2bc4f6" stroke="#171216" stroke-width="2.5"/>
-        <text x="37" y="54" font-size="12" font-weight="950" text-anchor="middle">1</text>
-        <text x="60" y="48" font-size="12" font-weight="950" text-anchor="middle">2</text>
-        <text x="83" y="54" font-size="12" font-weight="950" text-anchor="middle">3</text>
-      </svg>`,
-      NOPE: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#fee2e2"/>
-        <circle cx="60" cy="48" r="32" fill="#fff" stroke="#dc2626" stroke-width="8"/>
-        <line x1="36" y1="72" x2="84" y2="24" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
-        <rect x="18" y="36" width="84" height="24" rx="6" fill="#171216" transform="rotate(-8 60 48)"/>
-        <text x="60" y="54" font-size="18" font-weight="950" text-anchor="middle" fill="#fff" transform="rotate(-8 60 48)">NOPE!</text>
-      </svg>`,
-      CAT_FERAL: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#e0e7ff"/>
-        <polygon points="10,96 36,12 60,48 84,12 110,96" fill="#6366f1" stroke="#171216" stroke-width="3.5"/>
-        <circle cx="44" cy="54" r="7" fill="#ffce29" stroke="#171216" stroke-width="2"/>
-        <circle cx="76" cy="54" r="7" fill="#ffce29" stroke="#171216" stroke-width="2"/>
-        <path d="M40 72l8-6 6 6 6-6 6 6 8-6" stroke="#fff" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
-      </svg>`,
-      CAT_TACO: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#ffedd5"/>
-        <path d="M18 68a42 42 0 0 1 84 0z" fill="#fbbf24" stroke="#171216" stroke-width="3.5"/>
-        <path d="M26 54q10-12 20 0t20 0 20 0 10 0" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <circle cx="46" cy="58" r="4" fill="#171216"/><circle cx="74" cy="58" r="4" fill="#171216"/>
-        <path d="M54 64q6 5 12 0" stroke="#171216" stroke-width="2.5" fill="none"/>
-      </svg>`,
-      CAT_BEARD: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#f1f5f9"/>
-        <circle cx="60" cy="36" r="22" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <path d="M40 24l4-10 10 8M80 24l-4-10-10 8" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <path d="M28 46q32 6 64 0l-12 42q-20 8-40 0z" fill="#475569" stroke="#171216" stroke-width="3"/>
-        <circle cx="52" cy="34" r="3" fill="#171216"/><circle cx="68" cy="34" r="3" fill="#171216"/>
-      </svg>`,
-      CAT_POTATO: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#fef3c7"/>
-        <ellipse cx="60" cy="50" rx="34" ry="26" transform="rotate(-10 60 50)" fill="#b45309" stroke="#171216" stroke-width="3.5"/>
-        <circle cx="48" cy="44" r="4" fill="#171216"/><circle cx="70" cy="42" r="4" fill="#171216"/>
-        <path d="M52 56h14" stroke="#171216" stroke-width="3" stroke-linecap="round"/>
-        <path d="M36 28l4-6M48 24l2-6M78 26l4-5M88 46l6-2M28 52l-6 2" stroke="#171216" stroke-width="2.5" stroke-linecap="round"/>
-      </svg>`,
-      CAT_WATERMELON: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#dcfce7"/>
-        <path d="M16 44a44 44 0 0 0 88 0z" fill="#16a34a" stroke="#171216" stroke-width="3.5"/>
-        <path d="M24 44a36 36 0 0 0 72 0z" fill="#f43f5e"/>
-        <circle cx="46" cy="56" r="3.5" fill="#171216"/><circle cx="74" cy="56" r="3.5" fill="#171216"/>
-        <path d="M54 65q6-4 12 0" stroke="#171216" stroke-width="2.5" fill="none"/>
-      </svg>`,
-      CAT_RAINBOW: `<svg viewBox="0 0 120 96" aria-hidden="true">
-        <rect width="120" height="96" fill="#ffe4e6"/>
-        <rect x="44" y="42" width="10" height="54" fill="#ef4444"/><rect x="54" y="42" width="10" height="54" fill="#facc15"/>
-        <rect x="64" y="42" width="10" height="54" fill="#22c55e"/><rect x="74" y="42" width="10" height="54" fill="#3b82f6"/>
-        <circle cx="64" cy="34" r="22" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <path d="M46 22l4-10 8 6M82 22l-4-10-8 6" fill="#fff" stroke="#171216" stroke-width="3"/>
-        <circle cx="56" cy="31" r="3" fill="#171216"/><circle cx="72" cy="31" r="3" fill="#171216"/>
-        <ellipse cx="64" cy="44" rx="8" ry="6" fill="#171216"/>
-      </svg>`
+      EXPLODING_KITTEN: `<svg viewBox="0 0 120 96" aria-hidden="true"><defs><radialGradient id="bgEK" cx="50%" cy="48%" r="60%"><stop offset="0%" stop-color="#ffef7a"/><stop offset="45%" stop-color="#ff6b1a"/><stop offset="100%" stop-color="#3b0707"/></radialGradient></defs><rect width="120" height="96" fill="url(#bgEK)"/><path d="M60 4l11 22 24-10-11 22 26 9-25 11 9 23-23-11-11 22-11-22-23 11 9-23-25-11 26-9-11-22 24 10z" fill="#ffd43b" stroke="#171216" stroke-width="2.5"/><ellipse cx="60" cy="56" rx="26" ry="22" fill="#231f24" stroke="#fff" stroke-width="2.5"/><path d="M40 42l5-14 11 9M80 42l-5-14-11 9" fill="#231f24" stroke="#fff" stroke-width="2"/><ellipse cx="49" cy="51" rx="7" ry="8" fill="#fff"/><ellipse cx="71" cy="51" rx="7" ry="8" fill="#fff"/><circle cx="50" cy="52" r="3" fill="#ff2e1f"/><circle cx="70" cy="52" r="3" fill="#ff2e1f"/></svg>`,
+      DEFUSE: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#b2f2bb"/><path d="M10 82L84 20" stroke="#ff2e1f" stroke-width="4.5" stroke-dasharray="6 4"/><ellipse cx="40" cy="60" rx="22" ry="19" fill="#fff" stroke="#171216" stroke-width="3"/><rect x="64" y="60" width="44" height="22" rx="7" fill="#1bc45b" stroke="#171216" stroke-width="2.5"/><text x="86" y="75" font-size="11" font-weight="950" text-anchor="middle" fill="#fff">SAFE</text></svg>`,
+      ATTACK: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#ffa94d"/><polygon points="74,4 30,52 57,52 46,92 94,42 66,42" fill="#ff6b00" stroke="#171216" stroke-width="3.5"/><circle cx="95" cy="72" r="15" fill="#171216"/><text x="95" y="77" font-size="14" font-weight="950" text-anchor="middle" fill="#ffce29">+2</text></svg>`,
+      SKIP: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#d0ebff"/><path d="M10 20l38 28-38 28V20z" fill="#339af0" stroke="#171216" stroke-width="3"/><path d="M44 20l38 28-38 28V20z" fill="#1971c2" stroke="#171216" stroke-width="3"/></svg>`,
+      DRAW_BOTTOM: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#c3fae8"/><rect x="26" y="14" width="68" height="32" rx="6" fill="#fff" stroke="#171216" stroke-width="2.5"/><path d="M60 52v28M46 68l14 14 14-14" stroke="#087f5b" stroke-width="8" fill="none" stroke-linecap="round"/></svg>`,
+      SHUFFLE: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#f3d9fa"/><path d="M18 36c24 0 38 30 76 30M18 66c24 0 38-30 76-30" stroke="#862e9c" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`,
+      FAVOR: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#ffdeeb"/><path d="M60 82S16 56 16 31a19 19 0 0 1 44-5 19 19 0 0 1 44 5c0 25-44 51-44 51z" fill="#f06595" stroke="#171216" stroke-width="3.5"/></svg>`,
+      SEE_FUTURE: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#fff3bf"/><ellipse cx="60" cy="49" rx="46" ry="27" fill="#fff" stroke="#171216" stroke-width="3.5"/><circle cx="60" cy="49" r="14" fill="#fab005" stroke="#171216" stroke-width="3"/><circle cx="60" cy="49" r="6" fill="#171216"/></svg>`,
+      ALTER_FUTURE: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#e5dbff"/><rect x="24" y="34" width="23" height="32" rx="5" fill="#fff" stroke="#171216" stroke-width="2.5"/><rect x="48" y="26" width="24" height="32" rx="5" fill="#ffd43b" stroke="#171216" stroke-width="2.5"/><rect x="73" y="34" width="23" height="32" rx="5" fill="#339af0" stroke="#171216" stroke-width="2.5"/></svg>`,
+      NOPE: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#ffc9c9"/><circle cx="60" cy="48" r="34" fill="#fff" stroke="#c92a2a" stroke-width="8"/><line x1="34" y1="74" x2="86" y2="22" stroke="#c92a2a" stroke-width="9" stroke-linecap="round"/></svg>`,
+      CAT_FERAL: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#dbe4ff"/><polygon points="8,96 34,10 60,46 86,10 112,96" fill="#5c7cfa" stroke="#171216" stroke-width="3.5"/></svg>`,
+      CAT_TACO: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#ffe8cc"/><path d="M16 70a44 44 0 0 1 88 0z" fill="#fcc419" stroke="#171216" stroke-width="3.5"/></svg>`,
+      CAT_BEARD: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#e9ecef"/><circle cx="60" cy="36" r="22" fill="#fff" stroke="#171216" stroke-width="3"/><path d="M26 46q34 6 68 0l-14 44q-20 8-40 0z" fill="#495057" stroke="#171216" stroke-width="3"/></svg>`,
+      CAT_POTATO: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#fff3bf"/><ellipse cx="60" cy="50" rx="36" ry="27" fill="#b45309" stroke="#171216" stroke-width="3.5"/></svg>`,
+      CAT_WATERMELON: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#d3f9d8"/><path d="M14 42a46 46 0 0 0 92 0z" fill="#2f9e44" stroke="#171216" stroke-width="3.5"/></svg>`,
+      CAT_RAINBOW: `<svg viewBox="0 0 120 96" aria-hidden="true"><rect width="120" height="96" fill="#ffe3e3"/><rect x="44" y="42" width="9" height="54" fill="#fa5252"/><rect x="53" y="42" width="9" height="54" fill="#fcc419"/><rect x="62" y="42" width="9" height="54" fill="#40c057"/><rect x="71" y="42" width="9" height="54" fill="#339af0"/></svg>`
     };
     return arts[type] || arts.CAT_TACO;
   }
@@ -764,10 +680,8 @@ const EMOJI_DPS = [
     if (!Number.isFinite(parsed)) return MIN_PLAYERS;
     return Math.max(MIN_PLAYERS, Math.trunc(parsed));
   }
-
-  function escHtml(v) {
-    return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  }
+  function escHtml(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
 
   const AudioFX = (() => {
     let ctx = null, muted = false;
@@ -783,14 +697,15 @@ const EMOJI_DPS = [
       } catch {}
     }
     return {
-      play: () => tone(520, 0.1, "square"),
-      nope: () => { tone(210, 0.12, "sawtooth"); setTimeout(() => tone(150, 0.14, "sawtooth"), 90); },
-      boom: () => { tone(120, 0.35, "sawtooth", 0.1); setTimeout(() => tone(65, 0.45, "square", 0.09), 80); },
+      play: () => { vibrate(18); tone(520, 0.1, "square"); },
+      draw: () => { vibrate(12); tone(660, 0.08, "triangle"); },
+      nope: () => { vibrate([30, 30, 30]); tone(210, 0.12, "sawtooth"); setTimeout(() => tone(150, 0.14, "sawtooth"), 90); },
+      boom: () => { vibrate([80, 40, 120]); tone(120, 0.35, "sawtooth", 0.1); setTimeout(() => tone(65, 0.45, "square", 0.09), 80); },
+      win:  () => { vibrate([40, 30, 60]); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, "triangle"), i * 110)); },
       toggle: () => { muted = !muted; return muted; }
     };
   })();
 
-  
   function showActionBanner(text, kind = "") {
     const el = document.createElement("div");
     el.className = "action-banner" + (kind ? " " + kind : "");
@@ -798,13 +713,24 @@ const EMOJI_DPS = [
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1180);
   }
-
   function showFloatingEmoji(em) {
     const el = document.createElement("div");
     el.className = "rx-float";
     el.textContent = em;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1100);
+  }
+  function launchConfetti() {
+    const colors = ["#ffce29", "#ff3e29", "#24c2f7", "#1bc45b", "#8e44ef", "#ffffff"];
+    for (let i = 0; i < 36; i++) {
+      const p = document.createElement("div");
+      p.className = "confetti-piece";
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.45) + "s";
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 2900);
+    }
   }
 
   const EKRules = {
@@ -848,9 +774,9 @@ const EMOJI_DPS = [
       return {
         code, hostId: host.id, phase: "LOBBY", version: 1, turnIndex: 0, pendingTurns: 1,
         players: [host], drawPile: [], discard: [], pendingBomb: null, pendingAction: null,
-        nopeWindow: null, privatePeek: null, winnerId: null, lastReaction: null,
-        chat: [{ id: EKRules.uid(), sender: "Table", text: `Room ${code} ready (2+ players).` }],
-        log: [`Room ${code} ready (2+ players, no max cap).`]
+        nopeWindow: null, privatePeek: null, winnerId: null, lastReaction: null, lastDrawn: null,
+        chat: [{ id: EKRules.uid(), sender: "Table", text: `Room ${code} ready.` }],
+        log: [`Room ${code} ready.`]
       };
     },
     startGame(state) {
@@ -860,7 +786,7 @@ const EMOJI_DPS = [
       const next = {
         ...state, phase: "PLAYING", version: state.version + 1, turnIndex: 0, pendingTurns: 1,
         players, drawPile, discard, pendingBomb: null, pendingAction: null, nopeWindow: null,
-        privatePeek: null, winnerId: null,
+        privatePeek: null, winnerId: null, lastDrawn: null,
         log: [...state.log.slice(-20), `Match started (${players.length} players)!`]
       };
       next.expectedTotal = EKRules.totalCards(next);
@@ -892,10 +818,11 @@ const EMOJI_DPS = [
       if (["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(card.type)) return state;
       const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter((_, k) => k !== cIdx) } : p);
       const action = { id: EKRules.uid(), actorId, type: card.type, targetId, nopeCount: 0 };
+      const now = Date.now();
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, card], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, expiresAt: Date.now() + 2400 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 3500 },
         log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -912,10 +839,11 @@ const EMOJI_DPS = [
       const drop = new Set(cardIds);
       const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter(c => !drop.has(c.id)) } : p);
       const action = { id: EKRules.uid(), actorId, type: "CAT_PAIR", targetId, nopeCount: 0 };
+      const now = Date.now();
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, c1, c2], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, expiresAt: Date.now() + 2400 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 3500 },
         log: [...state.log.slice(-20), `${actor.name} played a Cat Pair.`]
       };
       EKRules.assertInvariant(state, next);
@@ -930,11 +858,12 @@ const EMOJI_DPS = [
       const nopeCard = p.hand[idx];
       const players = state.players.map(x => x.id === actorId ? { ...x, hand: x.hand.filter((_, k) => k !== idx) } : x);
       const nopeCount = state.pendingAction.nopeCount + 1;
+      const now = Date.now();
       const next = {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
         pendingAction: { ...state.pendingAction, nopeCount },
-        nopeWindow: { actionId: state.pendingAction.id, expiresAt: Date.now() + 2000 },
+        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 2600 },
         log: [...state.log.slice(-20), `${p.name} played NOPE!`]
       };
       EKRules.assertInvariant(state, next);
@@ -946,7 +875,7 @@ const EMOJI_DPS = [
       const actorIdx = state.players.findIndex(p => p.id === act.actorId);
       let next = { ...state, version: state.version + 1, pendingAction: null, nopeWindow: null, phase: "PLAYING" };
       if (act.nopeCount % 2 === 1) {
-        next.log = [...next.log.slice(-20), "Action noped!"];
+        next.log = [...next.log.slice(-20), "Action was blocked by NOPE!"];
         EKRules.assertInvariant(state, next);
         return next;
       }
@@ -972,11 +901,20 @@ const EMOJI_DPS = [
         if (target) {
           const pick = Math.floor(Math.random() * target.hand.length);
           const stolen = target.hand[pick];
+          const actor = next.players.find(p => p.id === act.actorId);
           next.players = next.players.map(p => {
             if (p.id === target.id) return { ...p, hand: p.hand.filter((_, k) => k !== pick) };
             if (p.id === act.actorId) return { ...p, hand: [...p.hand, stolen] };
             return p;
           });
+          next.lastSteal = {
+            id: EKRules.uid(),
+            thiefId: act.actorId,
+            thiefName: actor?.name || "Someone",
+            victimName: target.name,
+            card: stolen
+          };
+          next.log = [...next.log.slice(-20), `🥷 ${actor?.name || "Player"} stole ${CARD_META[stolen.type]?.name || "a card"} from ${target.name}!`];
         }
       } else if (act.type === "SEE_FUTURE" && actorIdx !== -1) {
         next.privatePeek = { mode: "SEE_FUTURE", playerId: act.actorId, cards: next.drawPile.slice(-3).reverse() };
@@ -1007,6 +945,7 @@ const EMOJI_DPS = [
     },
     applyDrawnCard(state, pIdx, drawn) {
       const actor = state.players[pIdx];
+      const drawnStamp = { id: EKRules.uid(), playerId: actor.id, card: drawn };
       if (drawn.type === "EXPLODING_KITTEN") {
         const dIdx = actor.hand.findIndex(c => c.type === "DEFUSE");
         if (dIdx !== -1) {
@@ -1015,6 +954,7 @@ const EMOJI_DPS = [
           return {
             ...state, version: state.version + 1, phase: "DEFUSE_INSERT", players,
             discard: [...state.discard, defuse], pendingBomb: { playerId: actor.id, card: drawn },
+            lastDrawn: drawnStamp,
             log: [...state.log.slice(-20), `🧯 ${actor.name} defused!`]
           };
         }
@@ -1025,6 +965,7 @@ const EMOJI_DPS = [
           ...state, version: state.version + 1, players, pendingTurns: 1,
           discard: [...state.discard, ...droppedHand, drawn],
           turnIndex: EKRules.nextAlive(players, pIdx),
+          lastDrawn: drawnStamp,
           phase: alive.length === 1 ? "GAME_OVER" : "PLAYING",
           winnerId: alive.length === 1 ? alive[0].id : null,
           log: [...state.log.slice(-20), `💥 ${actor.name} exploded!`]
@@ -1036,7 +977,8 @@ const EMOJI_DPS = [
         ...state, version: state.version + 1, players,
         pendingTurns: rem > 0 ? rem : 1,
         turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(players, pIdx),
-        log: [...state.log.slice(-20), `${actor.name} drew.`]
+        lastDrawn: drawnStamp,
+        log: [...state.log.slice(-20), `${actor.name} drew a card.`]
       };
     },
     drawCard(state, actorId) {
@@ -1169,7 +1111,7 @@ const EMOJI_DPS = [
     }
   }
 
-  const KEY = "ek_party_profile_v6";
+  const KEY = "ek_party_profile_v9";
   const profile = (() => {
     try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
   })() || {
@@ -1179,9 +1121,17 @@ const EMOJI_DPS = [
     photo: "",
     dbUrl: DEFAULT_FIREBASE_URL,
     authToken: "",
-    mode: "local"
+    mode: "local",
+    botSpeedMs: 1500,
+    stats: { played: 0, wins: 0, booms: 0 }
   };
+  if (!profile.stats) profile.stats = { played: 0, wins: 0, booms: 0 };
   function saveProfile() { try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch {} }
+  function updateStatsUI() {
+    document.getElementById("statPlayed").textContent = String(profile.stats.played || 0);
+    document.getElementById("statWins").textContent = String(profile.stats.wins || 0);
+    document.getElementById("statBooms").textContent = String(profile.stats.booms || 0);
+  }
   saveProfile();
 
   let transport = new LocalBotTransport();
@@ -1189,44 +1139,64 @@ const EMOJI_DPS = [
   let selected = new Set();
   let seenChat = 0;
   let lastRxId = null;
+  let lastDrawnId = null;
+  let lastStealId = null;
+  let pendingPairIds = null;
+  let pendingFavorIds = null;
+  let lastActionStampId = null;
+  let lastRecordedGame = null;
   let botTimer = null;
+  let nopeTick = null;
 
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg; el.classList.add("show");
-    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1900);
   }
   function openSheet(html) { document.getElementById("sheet").innerHTML = html; document.getElementById("overlay").classList.add("open"); }
   function closeSheet() { document.getElementById("overlay").classList.remove("open"); }
   document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeSheet(); });
+  document.getElementById("btnHideDrawn").addEventListener("click", () => document.getElementById("drawnStrip").classList.remove("show"));
 
-  function avatarHtml(p) {
-    return emojiDpHtml(p.dpId, p.photo);
-  }
+  function avatarHtml(p) { return emojiDpHtml(p.dpId, p.photo); }
 
   function triggerBoomShake() {
     const root = document.getElementById("appRoot");
-    root.classList.remove("shake");
-    void root.offsetWidth;
-    root.classList.add("shake");
+    root.classList.remove("shake"); void root.offsetWidth; root.classList.add("shake");
     AudioFX.boom();
   }
 
   function driveHost(s) {
     clearTimeout(botTimer);
+    clearInterval(nopeTick);
     if (!s || s.phase === "LOBBY" || s.phase === "GAME_OVER") return;
     if (s.hostId && s.hostId !== profile.id) return;
+
     if (s.phase === "NOPE_WINDOW" && s.nopeWindow) {
+      const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 3500);
+      const total = Math.max(500, s.nopeWindow.expiresAt - start);
+      nopeTick = setInterval(() => {
+        const bar = document.getElementById("nopeBar");
+        if (!bar || !state?.nopeWindow) return;
+        const pct = Math.max(0, Math.min(100, ((state.nopeWindow.expiresAt - Date.now()) / total) * 100));
+        bar.style.width = pct + "%";
+      }, 80);
+
       botTimer = setTimeout(() => {
         if (!state || state.phase !== "NOPE_WINDOW") return;
         const noper = state.players.find(p => p.isBot && p.alive && p.id !== state.pendingAction?.actorId && p.hand.some(c => c.type === "NOPE"));
-        if (noper && noper.botStyle === "chaos-nope" && Math.random() < 0.35) transport.mutate(x => EKRules.nopeAction(x, noper.id));
-        else if (Date.now() >= state.nopeWindow.expiresAt) transport.mutate(x => EKRules.resolvePendingAction(x));
-      }, Math.max(80, Math.min(450, s.nopeWindow.expiresAt - Date.now())));
+        if (noper && noper.botStyle === "chaos-nope" && Math.random() < 0.25) {
+          transport.mutate(x => EKRules.nopeAction(x, noper.id));
+        } else if (Date.now() >= state.nopeWindow.expiresAt) {
+          transport.mutate(x => EKRules.resolvePendingAction(x));
+        }
+      }, Math.max(120, s.nopeWindow.expiresAt - Date.now()));
       return;
     }
+
     const cur = s.players[s.turnIndex];
     if (!cur || !cur.isBot || !cur.alive) return;
+    const delay = Number(profile.botSpeedMs) || 1500;
     botTimer = setTimeout(() => {
       if (!state || state.phase === "GAME_OVER") return;
       if (state.phase === "DEFUSE_INSERT" && state.pendingBomb?.playerId === cur.id) {
@@ -1242,7 +1212,7 @@ const EMOJI_DPS = [
           transport.mutate(x => EKRules.drawCard(x, cur.id));
         }
       }
-    }, 210);
+    }, delay);
   }
 
   function render(next) {
@@ -1251,6 +1221,7 @@ const EMOJI_DPS = [
     const newLog = next.log?.[next.log.length - 1] || "";
     state = next;
     if (prevPhase !== next.phase || prevTurn !== next.turnIndex) selected.clear();
+
     if (newLog !== prevLog && newLog) {
       if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 BOOM!", "boom"); }
       else if (newLog.includes("NOPE!")) showActionBanner("🚫 NOPE!", "nope");
@@ -1262,19 +1233,81 @@ const EMOJI_DPS = [
       showFloatingEmoji(next.lastReaction.emoji);
     }
 
+    if (next.lastDrawn && next.lastDrawn.id !== lastDrawnId && next.lastDrawn.playerId === profile.id) {
+      lastDrawnId = next.lastDrawn.id;
+      const m = CARD_META[next.lastDrawn.card.type] || CARD_META.CAT_TACO;
+      document.getElementById("drawnArt").innerHTML = cardArtSvg(next.lastDrawn.card.type);
+      document.getElementById("drawnTitle").textContent = `Drew: ${m.name}`;
+      document.getElementById("drawnQuip").textContent = m.quip;
+      document.getElementById("drawnStrip").classList.add("show");
+    }
+
+    if (next.lastSteal && next.lastSteal.id !== lastStealId) {
+      lastStealId = next.lastSteal.id;
+      const sm = CARD_META[next.lastSteal.card.type] || CARD_META.CAT_TACO;
+      const isMe = next.lastSteal.thiefId === profile.id;
+      document.getElementById("drawnArt").innerHTML = cardArtSvg(next.lastSteal.card.type);
+      document.getElementById("drawnTitle").textContent = isMe
+        ? `🥷 You stole ${sm.name} from ${next.lastSteal.victimName}!`
+        : `🥷 ${next.lastSteal.thiefName} stole a card from ${next.lastSteal.victimName}!`;
+      document.getElementById("drawnQuip").textContent = isMe ? sm.quip : "Keep an eye on your hand.";
+      document.getElementById("drawnStrip").classList.add("show");
+    }
+
+    const stampKey = `${next.code}_${next.version}_${newLog}`;
+    if (newLog !== prevLog && stampKey !== lastActionStampId) {
+      lastActionStampId = stampKey;
+      if (newLog.includes("Shuffle")) {
+        document.getElementById("drawnArt").innerHTML = cardArtSvg("SHUFFLE");
+        document.getElementById("drawnTitle").textContent = "🔀 Draw Pile Shuffled";
+        document.getElementById("drawnQuip").textContent = "Top and bottom order are now randomized.";
+        document.getElementById("drawnStrip").classList.add("show");
+      } else if (newLog.includes("Attack")) {
+        document.getElementById("drawnArt").innerHTML = cardArtSvg("ATTACK");
+        document.getElementById("drawnTitle").textContent = "⚡ Attack Stacked (+2 Turns)";
+        document.getElementById("drawnQuip").textContent = "Next player must survive extra draws.";
+        document.getElementById("drawnStrip").classList.add("show");
+      } else if (newLog.includes("Skip")) {
+        document.getElementById("drawnArt").innerHTML = cardArtSvg("SKIP");
+        document.getElementById("drawnTitle").textContent = "⏭️ Turn Skipped";
+        document.getElementById("drawnQuip").textContent = "Ended turn without drawing.";
+        document.getElementById("drawnStrip").classList.add("show");
+      } else if (newLog.includes("blocked by NOPE")) {
+        document.getElementById("drawnArt").innerHTML = cardArtSvg("NOPE");
+        document.getElementById("drawnTitle").textContent = "🚫 Action Cancelled by NOPE";
+        document.getElementById("drawnQuip").textContent = "The pending play did not resolve.";
+        document.getElementById("drawnStrip").classList.add("show");
+      }
+    }
+
+    if (next.phase === "GAME_OVER" && next.code + "_" + next.version !== lastRecordedGame && prevPhase !== "GAME_OVER") {
+      lastRecordedGame = next.code + "_" + next.version;
+      profile.stats.played = (profile.stats.played || 0) + 1;
+      if (next.winnerId === profile.id) {
+        profile.stats.wins = (profile.stats.wins || 0) + 1;
+        launchConfetti(); AudioFX.win();
+      } else {
+        profile.stats.booms = (profile.stats.booms || 0) + 1;
+      }
+      saveProfile();
+      updateStatsUI();
+    }
+
     document.getElementById("modePill").textContent = profile.mode === "firebase" ? "FIREBASE" : "LOCAL";
     document.getElementById("homeName").textContent = profile.name;
     document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
+    document.getElementById("botSpeedSelect").value = String(profile.botSpeedMs || 1500);
+    updateStatsUI();
 
     const inGame = next.phase !== "LOBBY";
     document.getElementById("homeView").style.display = inGame ? "none" : "flex";
     document.getElementById("tableView").style.display = inGame ? "flex" : "none";
     document.getElementById("rosterRow").style.display = "flex";
     document.getElementById("rosterCode").textContent = `ROOM: ${escHtml(next.code)}`;
-    document.getElementById("rosterCount").textContent = `${next.players.length} players`;
+    document.getElementById("rosterCount").textContent = `${next.players.length} joined`;
     document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS;
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
-      `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "YOU"}</div></div></div>`
+      `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
     ).join("");
 
     if (inGame) {
@@ -1302,35 +1335,63 @@ const EMOJI_DPS = [
       const top = next.discard[next.discard.length - 1];
       const discardSlot = document.getElementById("discardSlot");
       if (top) {
-        discardSlot.style.padding = "0";
-        discardSlot.style.background = "transparent";
-        discardSlot.style.border = "none";
-        discardSlot.style.boxShadow = "none";
+        discardSlot.style.padding = "0"; discardSlot.style.background = "transparent";
+        discardSlot.style.border = "none"; discardSlot.style.boxShadow = "none";
         discardSlot.innerHTML = renderCardHtml(top, false, "discard-card-mini");
       } else {
-        discardSlot.style.padding = "8px";
-        discardSlot.style.background = "var(--panel)";
-        discardSlot.style.border = "var(--line)";
-        discardSlot.style.boxShadow = "0 7px 0 var(--ink)";
-        discardSlot.innerHTML = `<div style="font-size:0.72rem;font-weight:900;color:var(--muted)">DISCARD</div><div style="font-size:0.8rem;font-weight:800;margin-top:6px">Empty</div>`;
+        discardSlot.style.padding = "8px"; discardSlot.style.background = "var(--panel)";
+        discardSlot.style.border = "var(--line)"; discardSlot.style.boxShadow = "0 6px 0 var(--ink)";
+        discardSlot.innerHTML = `<div style="font-size:0.7rem;font-weight:900;color:var(--muted)">DISCARD</div><div style="font-size:0.75rem;font-weight:800;margin-top:6px">Empty</div>`;
       }
 
       const winner = next.players.find(p => p.id === next.winnerId);
+      const isMyTurn = cur?.id === profile.id && next.phase === "PLAYING";
+      document.getElementById("phaseBadge").textContent = next.phase === "GAME_OVER" ? "OVER" : isMyTurn ? "YOUR TURN" : next.phase;
       document.getElementById("turnText").textContent = next.phase === "GAME_OVER"
         ? `🏆 ${winner?.name || "Winner"} wins!`
-        : `${cur.name} • ${next.log[next.log.length - 1] || next.phase}`;
+        : `${cur?.name || ""} • ${next.log[next.log.length - 1] || ""}`;
 
       document.getElementById("chatBadge").textContent = String(Math.max(0, (next.chat?.length || 0) - seenChat));
+      document.getElementById("handCountLabel").textContent = `Hand: ${me.hand.length}`;
 
-      const isNope = next.phase === "NOPE_WINDOW";
-      document.getElementById("btnNope").style.display = isNope && me.alive && me.hand.some(c => c.type === "NOPE") ? "inline-flex" : "none";
-      document.getElementById("btnResolve").style.display = isNope ? "inline-flex" : "none";
+      const nopeCard = document.getElementById("nopeCard");
+      const isNope = next.phase === "NOPE_WINDOW" && next.pendingAction;
+      nopeCard.style.display = isNope ? "flex" : "none";
+      if (isNope) {
+        const actor = next.players.find(p => p.id === next.pendingAction.actorId);
+        const actLabel = next.pendingAction.type === "CAT_PAIR" ? "a Cat Pair" : (CARD_META[next.pendingAction.type]?.name || next.pendingAction.type);
+        const isCurrentlyNoped = next.pendingAction.nopeCount % 2 === 1;
+        const victim = next.pendingAction.targetId
+          ? next.players.find(p => p.id === next.pendingAction.targetId)
+          : null;
+        const targetSuffix = victim ? ` → targeting ${victim.name}` : "";
+        document.getElementById("nopeTitle").textContent = isCurrentlyNoped
+          ? `🚫 ${actLabel}${targetSuffix} is BLOCKED!`
+          : `⚡ ${actor?.name || "Someone"} played ${actLabel}${targetSuffix}!`;
+        document.getElementById("nopeSub").textContent = isCurrentlyNoped
+          ? "Tap Cancel (NOPE) to counter and UN-BLOCK it, or Allow Now."
+          : "Tap Cancel (NOPE) to stop it, or Allow Now to continue.";
+        const hasNope = me.alive && me.hand.some(c => c.type === "NOPE");
+        document.getElementById("btnNope").style.display = hasNope ? "inline-flex" : "none";
+      }
+
       document.getElementById("btnRematch").style.display = next.phase === "GAME_OVER" ? "inline-flex" : "none";
 
+      // Rummy-style dynamic fan (auto-adjusts overlap so you can read every card at a glance)
       const handEl = document.getElementById("handRow");
+      const nCards = me.hand.length;
+      const overlap = nCards <= 4 ? 8 : nCards <= 7 ? -18 : nCards <= 10 ? -34 : -48;
+      handEl.style.setProperty("--overlap", `${overlap}px`);
+
       handEl.innerHTML = me.hand.map(c => renderCardHtml(c, selected.has(c.id))).join("");
-      handEl.querySelectorAll(".ek-card").forEach((el, idx) => { el.style.animationDelay = `${Math.min(idx, 8) * 0.04}s`; });
-      handEl.querySelectorAll(".ek-card").forEach(el => {
+      const cards = handEl.querySelectorAll(".ek-card");
+      cards.forEach((el, idx) => {
+        el.style.animationDelay = `${Math.min(idx, 8) * 0.03}s`;
+        if (!selected.has(el.dataset.cid)) {
+          const mid = (cards.length - 1) / 2;
+          const rot = Math.max(-7, Math.min(7, (idx - mid) * 1.5));
+          el.style.transform = `rotate(${rot}deg)`;
+        }
         el.addEventListener("click", () => {
           const id = el.dataset.cid;
           if (selected.has(id)) selected.delete(id); else selected.add(id);
@@ -1338,19 +1399,66 @@ const EMOJI_DPS = [
         });
       });
 
-      const myTurn = cur?.id === profile.id && next.phase === "PLAYING";
       const ids = [...selected];
       const single = ids.length === 1 ? me.hand.find(c => c.id === ids[0]) : null;
-      document.getElementById("btnPlay").disabled = !(myTurn && single && !["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(single.type));
+      document.getElementById("btnPlay").disabled = !(isMyTurn && single && !["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(single.type));
       const pair = ids.length === 2 ? [me.hand.find(c => c.id === ids[0]), me.hand.find(c => c.id === ids[1])] : [];
-      document.getElementById("btnPair").disabled = !(myTurn && EKRules.isCatPair(pair[0], pair[1]));
+      const canPair = isMyTurn && EKRules.isCatPair(pair[0], pair[1]);
+      document.getElementById("btnPair").disabled = !canPair;
+      const hintEl = document.getElementById("pairHint");
+      if (hintEl) {
+        if (canPair) hintEl.textContent = "✅ Pair ready! Tap Play Pair to pick who to steal from.";
+        else if (single?.type === "FAVOR") hintEl.textContent = "✅ Favor ready! Tap Play Card to pick who owes you.";
+        else if (ids.length === 1) hintEl.textContent = "Pick 1 more matching cat (or Feral Cat)";
+        else hintEl.textContent = "Tap 2 matching cats (or Cat + Feral) to steal";
+      }
+
+      // Render target picker bar for Play Pair OR Favor
+      const tBar = document.getElementById("targetBar");
+      const activeTargetMode = pendingPairIds ? "PAIR" : (pendingFavorIds ? "FAVOR" : null);
+      if (activeTargetMode && (isMyTurn || next.phase === 'NOPE_WINDOW')) {
+        const victims = next.players.filter(p => p.alive && p.id !== profile.id && p.hand.length > 0);
+        if (!victims.length) {
+          pendingPairIds = null;
+          pendingFavorIds = null;
+          tBar.classList.remove("show");
+          toast("No one has cards to steal");
+        } else {
+          document.getElementById("targetTitle").textContent = activeTargetMode === "FAVOR"
+            ? "🎁 Favor: pick who owes you 1 card:"
+            : "🎯 Cat Pair: pick who to steal 1 card from:";
+          document.getElementById("targetPills").innerHTML = victims.map(v =>
+            `<button type="button" class="target-pill ${next.pendingAction?.targetId === v.id ? "chosen" : ""}" data-vid="${escHtml(v.id)}">${emojiDpHtml(v.dpId, v.photo)} <span>${escHtml(v.name)} (${v.hand.length})</span></button>`
+          ).join("");
+          tBar.classList.add("show");
+          tBar.querySelectorAll("[data-vid]").forEach(b => {
+            b.addEventListener("click", () => {
+              const vid = b.dataset.vid;
+              const idsToPlay = (pendingPairIds || pendingFavorIds || []).slice();
+              const modeNow = pendingPairIds ? "PAIR" : "FAVOR";
+              pendingPairIds = null;
+              pendingFavorIds = null;
+              selected.clear();
+              tBar.classList.remove("show");
+              AudioFX.play();
+              if (modeNow === "FAVOR") {
+                transport.mutate(x => EKRules.playCard(x, profile.id, idsToPlay[0], vid));
+              } else {
+                transport.mutate(x => EKRules.playCatPair(x, profile.id, idsToPlay, vid));
+              }
+            });
+          });
+        }
+      } else {
+        tBar.classList.remove("show");
+      }
 
       if (next.privatePeek?.playerId === profile.id && next.phase === "ALTER_FUTURE") {
         let order = next.privatePeek.cards.map(c => c.id);
         const drawOrder = () => {
-          openSheet(`<h3>✨ Alter Top 3</h3><div class="row" style="justify-content:center">${order.map((id, i) => {
+          openSheet(`<h3>✨ Reorder Top 3 Cards</h3><div class="row" style="justify-content:center">${order.map((id, i) => {
             const c = next.privatePeek.cards.find(k => k.id === id);
-            return `<div style="text-align:center">${renderCardHtml(c, false, "")}<div style="margin-top:4px;font-weight:900;font-size:0.75rem">#${i+1} ${i > 0 ? `<button type="button" class="btn sm" data-up="${i}">← Move</button>` : ""}</div></div>`;
+            return `<div style="text-align:center">${renderCardHtml(c, false, "")}<div style="margin-top:4px;font-weight:900;font-size:0.75rem">#${i+1} ${i > 0 ? `<button type="button" class="btn sm" data-up="${i}">←</button>` : ""}</div></div>`;
           }).join("")}</div><button type="button" class="btn primary" id="saveOrder" style="margin-top:12px;width:100%">Lock Order</button>`);
           document.querySelectorAll("[data-up]").forEach(b => b.addEventListener("click", () => { const i = Number(b.dataset.up); [order[i-1], order[i]] = [order[i], order[i-1]]; drawOrder(); }));
           document.getElementById("saveOrder").addEventListener("click", () => { closeSheet(); transport.mutate(x => EKRules.applyAlterFuture(x, profile.id, order)); });
@@ -1363,15 +1471,86 @@ const EMOJI_DPS = [
       }
 
       if (next.phase === "DEFUSE_INSERT" && next.pendingBomb?.playerId === profile.id) {
-        openSheet(`<h3>🧯 Defused! Hide the Kitten</h3><p style="font-size:0.84rem;font-weight:700">0 = right on top (evil), ${next.drawPile.length} = safe at the bottom.</p><input type="range" id="defRange" min="0" max="${next.drawPile.length}" value="0" style="width:100%" /><button type="button" class="btn primary" id="saveDef" style="margin-top:10px;width:100%">Hide Bomb</button>`);
-        document.getElementById("saveDef").addEventListener("click", () => { const v = Number(document.getElementById("defRange").value); closeSheet(); transport.mutate(x => EKRules.insertBomb(x, profile.id, v)); });
+        const deckLen = next.drawPile.length;
+        const midPos = Math.max(0, Math.floor(deckLen / 2));
+        const describePos = (pos) => {
+          if (deckLen === 0) return "Deck is empty — bomb goes on top.";
+          if (pos === 0) return "🔥 Right on TOP (drawn NEXT!)";
+          if (pos === deckLen) return "🛡️ Very BOTTOM (safest)";
+          if (pos <= 2) return `⚠️ Near TOP (${pos} card${pos > 1 ? "s" : ""} before it)`;
+          if (pos >= deckLen - 2) return `🛡️ Near BOTTOM (${deckLen - pos} card${deckLen - pos > 1 ? "s" : ""} after it)`;
+          return `⚖️ Middle-ish (#${pos + 1} from top, ${deckLen - pos} below it)`;
+        };
+        const buildStackHtml = (pos) => {
+          const rows = [];
+          const start = Math.max(0, pos - 2);
+          const end = Math.min(deckLen, pos + 2);
+          if (start > 0) rows.push(`<div class="deck-slot-row"><span>↑ ${start} card(s) above</span><span>TOP</span></div>`);
+          for (let i = start; i <= end; i++) {
+            if (i === pos) {
+              rows.push(`<div class="deck-slot-row bomb-here"><span>💣 EXPLODING KITTEN HERE</span><span>SLOT ${i}</span></div>`);
+            }
+            if (i < deckLen) {
+              rows.push(`<div class="deck-slot-row"><span>🃏 Hidden card #${i + 1} from top</span><span>${i === 0 ? "NEXT" : ""}</span></div>`);
+            }
+          }
+          if (end < deckLen) rows.push(`<div class="deck-slot-row"><span>↓ ${deckLen - end} card(s) below</span><span>BOTTOM</span></div>`);
+          return rows.join("");
+        };
+        openSheet(`
+          <h3 style="margin:0 0 4px">🧯 Defused! Slide to place the Kitten</h3>
+          <div style="font-size:0.84rem;font-weight:950;color:#b91c1c;margin-bottom:6px" id="defLabel">${describePos(0)}</div>
+          <input type="range" id="defRange" min="0" max="${deckLen}" value="0" style="width:100%;accent-color:#ff3e29" />
+          <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-weight:800;color:var(--muted);margin-top:2px">
+            <span>0 (TOP)</span>
+            <span id="defMeta">Slot 0 / ${deckLen}</span>
+            <span>${deckLen} (BOTTOM)</span>
+          </div>
+          <div class="slider-deck-preview" id="defStack">${buildStackHtml(0)}</div>
+          <div class="row" style="gap:5px;margin-bottom:8px">
+            <button type="button" class="btn sm primary" id="defTop">🔥 Top</button>
+            <button type="button" class="btn sm cyan" id="defMid">⚖️ Mid</button>
+            <button type="button" class="btn sm ok" id="defBot">🛡️ Bottom</button>
+          </div>
+          <button type="button" class="btn primary" id="saveDef" style="width:100%">Hide Bomb Here</button>
+        `);
+        const rng = document.getElementById("defRange");
+        const syncSlider = (val) => {
+          const pos = Math.max(0, Math.min(deckLen, Number(val) || 0));
+          rng.value = String(pos);
+          document.getElementById("defLabel").textContent = describePos(pos);
+          const pct = deckLen ? Math.round((pos / deckLen) * 100) : 0;
+          document.getElementById("defMeta").textContent = `Slot ${pos} / ${deckLen} (${pct}% down)`;
+          document.getElementById("defStack").innerHTML = buildStackHtml(pos);
+        };
+        rng.addEventListener("input", () => syncSlider(rng.value));
+        document.getElementById("defTop").addEventListener("click", () => syncSlider(0));
+        document.getElementById("defMid").addEventListener("click", () => syncSlider(midPos));
+        document.getElementById("defBot").addEventListener("click", () => syncSlider(deckLen));
+        document.getElementById("saveDef").addEventListener("click", () => {
+          const pos = Number(rng.value) || 0;
+          closeSheet();
+          transport.mutate(x => EKRules.insertBomb(x, profile.id, pos));
+        });
+      });
+          document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => { pos = Number(b.dataset.preset); renderDefuseSheet(); }));
+          document.querySelectorAll("[data-slot]").forEach(b => b.addEventListener("click", () => { pos = Number(b.dataset.slot); renderDefuseSheet(); }));
+          document.getElementById("saveDef").addEventListener("click", () => { closeSheet(); transport.mutate(x => EKRules.insertBomb(x, profile.id, pos)); });
+        };
+        renderDefuseSheet();
       }
     }
     driveHost(next);
   }
 
-  function mePlayer() { return { id: profile.id, name: profile.name, stickerId: profile.stickerId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
+  function mePlayer() { return { id: profile.id, name: profile.name, dpId: profile.dpId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
   function useTransport(t) { transport = t; transport.subscribe(render); }
+
+  document.getElementById("botSpeedSelect").addEventListener("change", e => {
+    profile.botSpeedMs = Number(e.target.value) || 1500;
+    saveProfile();
+    toast(`Bot speed: ${(profile.botSpeedMs / 1000).toFixed(1)}s`);
+  });
 
   document.querySelectorAll("[data-rx]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1381,17 +1560,9 @@ const EMOJI_DPS = [
     });
   });
 
-  document.querySelectorAll("[data-size]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const n = minPlayers(btn.dataset.size);
-      document.getElementById("tableSizeInput").value = String(n);
-      document.querySelectorAll("[data-size]").forEach(b => b.classList.toggle("active", b === btn));
-      toast(`Table size set to ${n} players`);
-    });
-  });
-
   document.getElementById("btnQuickBots").addEventListener("click", async () => {
-    const size = minPlayers(document.getElementById("tableSizeInput").value);
+    const raw = document.getElementById("tableSizeInput").value;
+    const size = minPlayers(raw || 4);
     profile.mode = "local"; saveProfile();
     useTransport(new LocalBotTransport());
     await transport.createRoom("PARTY", mePlayer());
@@ -1413,7 +1584,7 @@ const EMOJI_DPS = [
       useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
       const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "MEOWS";
       await transport.createRoom(code, mePlayer());
-      toast(`Room ${code} created`);
+      toast(`Room ${code} created — share code with friends`);
     } catch (e) { toast(e.message || "Create failed"); }
   });
   document.getElementById("btnJoinRoom").addEventListener("click", async () => {
@@ -1439,7 +1610,7 @@ const EMOJI_DPS = [
   });
   document.getElementById("btnStartGame").addEventListener("click", () => {
     if (!state) return;
-    if (state.players.length < MIN_PLAYERS) return toast(`Need at least ${MIN_PLAYERS} players`);
+    if (state.players.length < MIN_PLAYERS) return toast(`Wait for at least ${MIN_PLAYERS} players to join`);
     transport.mutate(x => EKRules.startGame(x));
   });
   document.getElementById("btnRematch").addEventListener("click", () => transport.mutate(x => EKRules.startGame(x)));
@@ -1449,20 +1620,31 @@ const EMOJI_DPS = [
     const url = `${PUBLIC_APP_URL || location.origin + location.pathname}#room=${encodeURIComponent(state.code)}`;
     try { await navigator.clipboard.writeText(url); toast("Invite copied"); } catch { toast(url); }
   });
-  document.getElementById("drawBtn").addEventListener("click", () => { AudioFX.play(); transport.mutate(x => EKRules.drawCard(x, profile.id)); });
+  document.getElementById("drawBtn").addEventListener("click", () => { AudioFX.draw(); transport.mutate(x => EKRules.drawCard(x, profile.id)); });
   document.getElementById("btnPlay").addEventListener("click", () => {
     const id = [...selected][0];
     const me = state.players.find(p => p.id === profile.id) || state.players[0];
     const card = me.hand.find(c => c.id === id);
     if (!card) return;
+    if (card.type === "FAVOR") {
+      pendingFavorIds = [id];
+      pendingPairIds = null;
+      if (state) render(state);
+      return;
+    }
     selected.clear(); AudioFX.play();
     transport.mutate(x => EKRules.playCard(x, profile.id, id));
   });
   document.getElementById("btnPair").addEventListener("click", () => {
     const ids = [...selected];
-    const target = state.players.find(p => p.alive && p.id !== profile.id && p.hand.length > 0)?.id || null;
-    selected.clear(); AudioFX.play();
-    transport.mutate(x => EKRules.playCatPair(x, profile.id, ids, target));
+    if (ids.length !== 2) return;
+    pendingPairIds = ids;
+    if (state) render(state);
+  });
+  document.getElementById("btnCancelTarget").addEventListener("click", () => {
+    pendingPairIds = null;
+    pendingFavorIds = null;
+    document.getElementById("targetBar").classList.remove("show");
   });
   document.getElementById("btnNope").addEventListener("click", () => { AudioFX.nope(); transport.mutate(x => EKRules.nopeAction(x, profile.id)); });
   document.getElementById("btnResolve").addEventListener("click", () => transport.mutate(x => EKRules.resolvePendingAction(x)));
@@ -1488,10 +1670,10 @@ const EMOJI_DPS = [
     let photo = profile.photo || "";
     openSheet(`<h3>Emoji DP & Name</h3>
       <div class="row"><input id="pName" value="${escHtml(profile.name)}" /><button type="button" class="btn sm cyan" id="pRand">🎲</button></div>
-      <div class="sticker-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${EMOJI_DPS.map(d => `
-        <button type="button" class="sticker-btn ${d.id === pickDp && !photo ? "active" : ""}" data-dp="${d.id}" style="aspect-ratio:auto;padding:6px;text-align:center">
-          <div style="background:${d.bg};border:2px solid var(--ink);border-radius:10px;padding:6px;font-size:1.35rem;font-weight:950">${escHtml(d.dp)}</div>
-          <div style="font-size:0.66rem;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.name)}</div>
+      <div class="sticker-grid">${EMOJI_DPS.map(d => `
+        <button type="button" class="sticker-btn ${d.id === pickDp && !photo ? "active" : ""}" data-dp="${d.id}">
+          <div style="background:${d.bg};border:2px solid var(--ink);border-radius:10px;padding:6px;font-size:1.3rem;font-weight:950">${escHtml(d.dp)}</div>
+          <div style="font-size:0.65rem;font-weight:900;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.name)}</div>
         </button>`).join("")}</div>
       <label style="font-size:0.78rem;font-weight:800;display:block;margin-bottom:4px">Or upload gallery photo:</label>
       <input type="file" id="pPhoto" accept="image/*" />
@@ -1529,15 +1711,9 @@ const EMOJI_DPS = [
     document.getElementById("pSave").addEventListener("click", () => {
       const obj = EMOJI_DPS.find(x => x.id === pickDp) || EMOJI_DPS[0];
       profile.name = document.getElementById("pName").value.trim() || obj.name;
-      profile.dpId = obj.id;
-      profile.photo = photo;
-      saveProfile();
-      closeSheet();
+      profile.dpId = obj.id; profile.photo = photo; saveProfile(); closeSheet();
       if (state) render(state);
-      else {
-        document.getElementById("homeName").textContent = profile.name;
-        document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
-      }
+      else { document.getElementById("homeName").textContent = profile.name; document.getElementById("homeAvatar").innerHTML = avatarHtml(profile); }
     });
   });
 
@@ -1564,14 +1740,19 @@ const EMOJI_DPS = [
   });
 
   document.getElementById("btnGuide").addEventListener("click", () => {
-    openSheet(`<h3>Party Pack Rules (Unlimited)</h3>
-      <p style="font-size:0.86rem;line-height:1.4">Minimum 2 players, no maximum cap. The deck scales proportionally (<code>ceil(players/5)</code>). Draw ends your turn; Draw Bottom pulls from the bottom; Attack stacks +2 turns; Feral Cat pairs with any Cat card to steal; Nope cancels any action in a chainable window; Defuse hides an Exploding Kitten anywhere in the deck.</p>
-      <button type="button" class="btn primary" id="closeGuide" style="width:100%">Close</button>`);
+    openSheet(`<h3>How to Play</h3>
+      <ul style="font-size:0.84rem;line-height:1.45;padding-left:18px">
+        <li><b>Rummy Hand:</b> All your cards are fanned in one bar so you can scan them at a glance; tap any card to lift it.</li>
+        <li><b>Room Size:</b> Type any player count (2+) for bots, or start an online room and hit <b>Start with Joined</b>.</li>
+        <li><b>Draw Strip:</b> Drawing shows a compact card strip right on the table without opening a separate page.</li>
+        <li><b>Cancel (NOPE) / Allow:</b> Block or allow actions with the live countdown bar.</li>
+      </ul>
+      <button type="button" class="btn primary" id="closeGuide" style="width:100%">Got It</button>`);
     document.getElementById("closeGuide").addEventListener("click", closeSheet);
   });
 
   document.getElementById("btnCards").addEventListener("click", () => {
-    openSheet(`<h3>Illustrated Card Deck</h3>
+    openSheet(`<h3>Card Gallery</h3>
       <div class="gallery-grid">${Object.keys(CARD_META).map(type => renderCardHtml({ id: type, type }, false)).join("")}</div>
       <button type="button" class="btn primary" id="closeCards" style="margin-top:8px;width:100%">Close</button>`);
     document.getElementById("closeCards").addEventListener("click", closeSheet);
@@ -1582,7 +1763,7 @@ const EMOJI_DPS = [
     document.getElementById("runQA").addEventListener("click", async () => {
       const out = document.getElementById("qaOut");
       const lines = [];
-      const reqIds = ["btnQA","btnGuide","btnCards","btnDB","btnMute","btnQuickBots","btnCreateRoom","btnJoinRoom","drawBtn","btnPlay","btnPair","btnChat","tableSizeInput"];
+      const reqIds = ["btnQA","btnGuide","btnCards","btnDB","btnMute","btnQuickBots","btnCreateRoom","btnJoinRoom","drawBtn","btnPlay","btnPair","btnChat","tableSizeInput","botSpeedSelect","nopeCard","drawnStrip","statPlayed","statWins","statBooms"];
       const missing = reqIds.filter(id => !document.getElementById(id));
       lines.push(missing.length ? `FAIL DOM ids: ${missing.join(",")}` : `PASS DOM ids (${reqIds.length}/${reqIds.length})`);
       lines.push(escHtml("<script>") === "&lt;script&gt;" ? "PASS escHtml()" : "FAIL escHtml()");
@@ -1629,6 +1810,7 @@ const EMOJI_DPS = [
   document.getElementById("homeName").textContent = profile.name;
   document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
   document.getElementById("modePill").textContent = profile.mode === "firebase" ? "FIREBASE" : "LOCAL";
+  updateStatsUI();
 });
 </script>
 

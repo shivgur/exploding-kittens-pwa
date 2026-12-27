@@ -1,4 +1,4 @@
-const CACHE_NAME = "ek-party-pwa-v3";
+const CACHE_NAME = "ek-party-pwa-v100";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.png"];
 
 self.addEventListener("install", (event) => {
