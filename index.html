@@ -827,7 +827,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, card], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 3500 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7500 },
         log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -848,7 +848,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, c1, c2], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 3500 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7500 },
         log: [...state.log.slice(-20), `${actor.name} played a Cat Pair.`]
       };
       EKRules.assertInvariant(state, next);
@@ -856,6 +856,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     nopeAction(state, actorId) {
       if (state.phase !== "NOPE_WINDOW" || !state.pendingAction) return state;
+      if (state.pendingAction.actorId === actorId) return state;
       const p = state.players.find(x => x.id === actorId && x.alive);
       if (!p) return state;
       const idx = p.hand.findIndex(c => c.type === "NOPE");
@@ -868,7 +869,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
         pendingAction: { ...state.pendingAction, nopeCount },
-        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 2600 },
+        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 5500 },
         log: [...state.log.slice(-20), `${p.name} played NOPE!`]
       };
       EKRules.assertInvariant(state, next);
@@ -1036,13 +1037,25 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   class FirebaseRoomTransport {
-    constructor(cfg) { this.cfg = cfg; this.state = null; this.etag = null; this.subs = new Set(); this.timer = null; this.q = Promise.resolve(); }
+    constructor(cfg) {
+      this.cfg = cfg;
+      this.state = null;
+      this.etag = null;
+      this.subs = new Set();
+      this.timer = null;
+      this.q = Promise.resolve();
+      this.pollMs = 450;
+    }
     url(code) {
       const base = `${this.cfg.databaseURL.replace(/\/+$/, "")}/rooms/${encodeURIComponent(code)}.json`;
       const t = (this.cfg.authToken || "").trim();
       return t ? `${base}?auth=${encodeURIComponent(t)}` : base;
     }
-    subscribe(fn) { this.subs.add(fn); if (this.state) fn(this.state); return () => this.subs.delete(fn); }
+    subscribe(fn) {
+      this.subs.add(fn);
+      if (this.state) fn(this.state);
+      return () => this.subs.delete(fn);
+    }
     async fetchRoom(code) {
       const res = await fetch(this.url(code), { headers: { "X-Firebase-ETag": "true" } });
       if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check rules or token");
@@ -1051,19 +1064,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     async createRoom(code, host) {
       const initial = EKRules.createRoom(code, host);
-      const res = await fetch(this.url(code), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(initial) });
+      const res = await fetch(this.url(code), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(initial)
+      });
       if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403");
       if (!res.ok) throw new Error(`Firebase write ${res.status}`);
-      this.state = initial; this.etag = res.headers.get("ETag"); this.startPoll(code);
+      this.state = initial;
+      this.etag = res.headers.get("ETag");
+      this.startPoll(code);
       for (const fn of this.subs) fn(initial);
       return initial;
     }
     async joinRoom(code, player) {
       const { data, etag } = await this.fetchRoom(code);
       if (!data) throw new Error("Room not found");
-      this.state = data; this.etag = etag;
+      this.state = data;
+      this.etag = etag;
       if (!data.players.some(p => p.id === player.id)) {
-        await this.mutate(cur => ({ ...cur, version: (cur.version || 1) + 1, players: [...cur.players, player] }));
+        await this.mutate(cur => {
+          if (cur.players.some(p => p.id === player.id)) return cur;
+          return { ...cur, version: (cur.version || 1) + 1, players: [...cur.players, player] };
+        });
       }
       this.startPoll(code);
       for (const fn of this.subs) fn(this.state);
@@ -1079,20 +1102,53 @@ document.addEventListener("DOMContentLoaded", () => {
       for (const s of this.subs) s(optimistic);
       this.q = this.q.then(async () => {
         let etag = this.etag;
-        for (let attempt = 0; attempt < 4; attempt++) {
-          const next = attempt === 0 ? optimistic : fn(this.state);
+        let lastServerState = this.state;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          let next;
+          try {
+            next = attempt === 0 ? optimistic : fn(lastServerState);
+          } catch (e) {
+            return this.state;
+          }
+          if (!next || next === lastServerState) return this.state;
           const headers = { "Content-Type": "application/json" };
           if (etag) headers["if-match"] = etag;
-          const res = await fetch(this.url(prev.code), { method: "PUT", headers, body: JSON.stringify(next) });
-          if (res.ok) { this.state = next; this.etag = res.headers.get("ETag"); return next; }
+          const res = await fetch(this.url(prev.code), {
+            method: "PUT",
+            headers,
+            body: JSON.stringify(next)
+          });
+          if (res.ok) {
+            this.state = next;
+            this.etag = res.headers.get("ETag");
+            for (const s of this.subs) s(next);
+            return next;
+          }
           if (res.status === 412) {
+            await new Promise(r => setTimeout(r, 60 + Math.floor(Math.random() * 140)));
             const fresh = await this.fetchRoom(prev.code);
-            this.state = fresh.data; this.etag = fresh.etag; etag = fresh.etag;
+            if (fresh.data) {
+              lastServerState = fresh.data;
+              this.state = fresh.data;
+              this.etag = fresh.etag;
+              etag = fresh.etag;
+              for (const s of this.subs) s(fresh.data);
+            }
             continue;
           }
-          if (res.status === 401 || res.status === 403) { clearInterval(this.timer); throw new Error("Firebase 401/403"); }
+          if (res.status === 401 || res.status === 403) {
+            clearInterval(this.timer);
+            throw new Error("Firebase 401/403");
+          }
           throw new Error(`Sync error ${res.status}`);
         }
+        const finalFresh = await this.fetchRoom(prev.code);
+        if (finalFresh.data) {
+          this.state = finalFresh.data;
+          this.etag = finalFresh.etag;
+          for (const s of this.subs) s(finalFresh.data);
+        }
+        return this.state;
       }).catch(err => {
         this.state = prev;
         for (const s of this.subs) s(prev);
@@ -1105,14 +1161,15 @@ document.addEventListener("DOMContentLoaded", () => {
       this.timer = setInterval(async () => {
         try {
           const { data, etag } = await this.fetchRoom(code);
-          if (data && (!this.state || data.version > this.state.version)) {
-            this.state = data; this.etag = etag;
+          if (data && (!this.state || (data.version || 0) > (this.state.version || 0))) {
+            this.state = data;
+            this.etag = etag;
             for (const s of this.subs) s(data);
           }
         } catch (err) {
           if (String(err.message).includes("401/403")) clearInterval(this.timer);
         }
-      }, 1000);
+      }, this.pollMs);
     }
   }
 
@@ -1178,7 +1235,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (s.hostId && s.hostId !== profile.id) return;
 
     if (s.phase === "NOPE_WINDOW" && s.nopeWindow) {
-      const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 3500);
+      const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 7500);
       const total = Math.max(500, s.nopeWindow.expiresAt - start);
       nopeTick = setInterval(() => {
         const bar = document.getElementById("nopeBar");
@@ -1310,7 +1367,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("rosterRow").style.display = "flex";
     document.getElementById("rosterCode").textContent = `ROOM: ${escHtml(next.code)}`;
     document.getElementById("rosterCount").textContent = `${next.players.length} joined`;
-    document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS;
+    const isHost = !next.hostId || next.hostId === profile.id;
+    document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS || !isHost;
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
       `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
     ).join("");
@@ -1376,7 +1434,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("nopeSub").textContent = isCurrentlyNoped
           ? "Tap Cancel (NOPE) to counter and UN-BLOCK it, or Allow Now."
           : "Tap Cancel (NOPE) to stop it, or Allow Now to continue.";
-        const hasNope = me.alive && me.hand.some(c => c.type === "NOPE");
+        const hasNope = me.alive && next.pendingAction.actorId !== profile.id && me.hand.some(c => c.type === "NOPE");
         document.getElementById("btnNope").style.display = hasNope ? "inline-flex" : "none";
       }
 
@@ -1616,7 +1674,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnLobby").addEventListener("click", () => { if (state) render({ ...state, phase: "LOBBY" }); });
   document.getElementById("btnCopyInvite").addEventListener("click", async () => {
     if (!state) return;
-    const url = `${PUBLIC_APP_URL || location.origin + location.pathname}#room=${encodeURIComponent(state.code)}`;
+    const baseUrl = PUBLIC_APP_URL || (location.protocol === "file:" ? "https://shivgur.github.io/exploding-Kittens/" : (location.origin + location.pathname));
+    const url = `${baseUrl}#room=${encodeURIComponent(state.code)}`;
     try { await navigator.clipboard.writeText(url); toast("Invite copied"); } catch { toast(url); }
   });
   document.getElementById("drawBtn").addEventListener("click", () => { AudioFX.draw(); transport.mutate(x => EKRules.drawCard(x, profile.id)); });
@@ -1806,7 +1865,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const hash = location.hash.match(/room=([A-Z0-9]+)/i);
-  if (hash) document.getElementById("roomInput").value = hash[1].toUpperCase();
+  if (hash) {
+    const code = hash[1].toUpperCase();
+    document.getElementById("roomInput").value = code;
+    profile.mode = "firebase";
+    saveProfile();
+    useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
+    transport.joinRoom(code, mePlayer()).catch(() => toast(`Ready to join ${code}`));
+  }
   document.getElementById("homeName").textContent = profile.name;
   document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
   document.getElementById("modePill").textContent = profile.mode === "firebase" ? "FIREBASE" : "LOCAL";
