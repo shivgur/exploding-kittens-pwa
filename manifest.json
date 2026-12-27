@@ -1,0 +1,19 @@
+{
+  "name": "Exploding Kittens Party",
+  "short_name": "EK Party",
+  "description": "Mobile-first Exploding Kittens Party Pack PWA with unlimited players, bots, chat, and Firebase multiplayer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14090e",
+  "theme_color": "#14090e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

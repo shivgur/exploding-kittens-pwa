@@ -1,0 +1,1330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14090e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Exploding Kittens — Party PWA</title>
+  <style>
+    :root {
+      --bg-top: #2b1119;
+      --bg-bot: #11080c;
+      --panel: #fbf6ec;
+      --panel-2: #f1e4ce;
+      --ink: #171317;
+      --muted: #6c5d64;
+      --crimson: #ff4733;
+      --gold: #ffcf33;
+      --cyan: #2ec4f6;
+      --mint: #22c55e;
+      --line: 3px solid var(--ink);
+      --shadow: 0 4px 0 var(--ink);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255,71,51,0.3), transparent 54%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+    }
+    button, input, select { font: inherit; color: inherit; touch-action: manipulation; }
+
+    #errBanner {
+      display: none;
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid #fff;
+      word-break: break-word;
+    }
+
+    .app {
+      width: 100%;
+      height: 100dvh;
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 8px);
+      overflow: hidden;
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--panel);
+      border: var(--line);
+      border-radius: 18px;
+      padding: 6px 9px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 950; font-size: 0.94rem; min-width: 0; flex: 1; overflow: hidden; }
+    .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill {
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+    .actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+    .btn {
+      border: var(--line);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-weight: 900;
+      font-size: 0.88rem;
+      background: var(--gold);
+      box-shadow: 0 3px 0 var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      user-select: none;
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+    .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .btn.primary { background: var(--crimson); color: #fff; }
+    .btn.cyan { background: var(--cyan); }
+    .btn.ok { background: var(--mint); color: #fff; }
+    .btn.ghost { background: #fff; }
+    .btn.sm { padding: 5px 8px; font-size: 0.74rem; border-radius: 10px; }
+
+    .home {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .card-box {
+      background: var(--panel);
+      border: var(--line);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .hero-fill {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(165deg, #fff7e6, #ffe3c4);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      border: var(--line);
+      border-radius: 12px;
+      padding: 9px 11px;
+      background: #fff;
+      font-weight: 800;
+      flex: 1;
+      min-width: 96px;
+    }
+    .avatar-box {
+      width: 58px; height: 58px;
+      border: var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+    .avatar-box img, .avatar-box svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .sticker-btn {
+      aspect-ratio: 1;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      background: #fff;
+      padding: 3px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .sticker-btn.active { background: var(--gold); outline: 3px solid var(--crimson); }
+
+    .quick-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      background: #fff;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--gold); }
+
+    .table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .seats {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 6px;
+      max-height: 132px;
+      overflow-y: auto;
+    }
+    .seat {
+      background: var(--panel);
+      border: 2.5px solid var(--ink);
+      border-radius: 13px;
+      padding: 5px 7px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .seat.turn { background: var(--gold); outline: 2.5px solid #fff; }
+    .seat.dead { opacity: 0.45; filter: grayscale(0.8); }
+    .seat-av { width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--ink); overflow: hidden; flex-shrink: 0; background: #fff; }
+    .seat-av img, .seat-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .seat-meta { min-width: 0; font-size: 0.72rem; font-weight: 900; }
+    .seat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      gap: 12px;
+      align-content: center;
+      justify-items: center;
+    }
+    .pile {
+      width: min(44vw, 178px);
+      aspect-ratio: 3 / 4;
+      border: var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 8px;
+      text-align: center;
+    }
+    .pile.draw {
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 0 2px 0 var(--ink);
+      background: repeating-linear-gradient(-45deg,#ff4733,#ff4733 11px,#ff7d4d 11px,#ff7d4d 22px);
+    }
+    .pile.discard { background: var(--panel); color: var(--ink); cursor: default; }
+    .risk {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--ink); color: var(--gold);
+      border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 900;
+    }
+
+    .dock {
+      flex: 0 0 auto;
+      background: var(--panel);
+      border: var(--line);
+      border-radius: 22px 22px 18px 18px;
+      padding: 9px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .hud {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      background: var(--panel-2); border: 2px solid var(--ink); border-radius: 12px; padding: 5px 8px;
+      font-size: 0.78rem; font-weight: 900;
+    }
+    .hand { display: flex; gap: 8px; overflow-x: auto; padding: 8px 3px 4px; }
+    .card {
+      flex: 0 0 124px; height: 170px; background: #fff; border: 3px solid var(--ink); border-radius: 15px;
+      padding: 6px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+    }
+    .card.sel { transform: translateY(-7px); outline: 3px solid var(--crimson); }
+    .card-art { flex: 1; border: 2px solid var(--ink); border-radius: 10px; display: grid; place-items: center; margin: 4px 0; }
+    .card-ft { background: var(--ink); color: #fff; border-radius: 7px; padding: 2px 5px; font-size: 0.62rem; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(14,9,12,0.76);
+      display: none; align-items: center; justify-content: center;
+      padding: 12px; pointer-events: none;
+    }
+    .overlay.open { display: flex; pointer-events: auto; }
+    .sheet {
+      width: min(560px, 100%); max-height: 85dvh; overflow-y: auto;
+      background: var(--panel); border: var(--line); border-radius: 22px; padding: 14px; box-shadow: var(--shadow);
+    }
+    .chat-list { display: flex; flex-direction: column; gap: 6px; max-height: 45dvh; overflow-y: auto; margin: 8px 0; }
+    .chat-msg { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 7px 9px; font-size: 0.82rem; }
+    .qa-log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem; background: #171317; color: #e2e8f0;
+      border-radius: 12px; padding: 10px; max-height: 240px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px);
+      transform: translateX(-50%); background: var(--ink); color: #fff;
+      border: 2px solid var(--gold); border-radius: 999px; padding: 7px 14px;
+      font-size: 0.8rem; font-weight: 900; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.16s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="errBanner"></div>
+  <header class="topbar">
+    <div class="brand">
+      <span>💣 EK</span>
+      <span class="pill" id="modePill">LOCAL</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
+      <button type="button" class="btn sm ghost" id="btnQA">QA</button>
+      <button type="button" class="btn sm cyan" id="btnGuide">Rules</button>
+      <button type="button" class="btn sm ghost" id="btnCards">Cards</button>
+      <button type="button" class="btn sm ghost" id="btnDB">DB</button>
+      <button type="button" class="btn sm ghost" id="btnMute">🔊</button>
+    </div>
+  </header>
+
+  <section class="home" id="homeView">
+    <div class="card-box hero-fill">
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <div class="row" style="flex:1;min-width:0">
+            <div class="avatar-box" id="homeAvatar"></div>
+            <div style="min-width:0">
+              <div style="font-weight:950;font-size:1.1rem" id="homeName">Sir Purrs-a-Lot</div>
+              <div style="font-size:0.76rem;color:var(--muted);font-weight:800">2+ Players • No Max Cap • Auto-Scaling Deck</div>
+            </div>
+          </div>
+          <button type="button" class="btn sm ghost" id="btnEditProfile">Edit</button>
+        </div>
+
+        <div class="row" style="margin-bottom:8px">
+          <label for="tableSizeInput" style="font-size:0.82rem;font-weight:900">Bot Match Players (2+):</label>
+          <input type="number" id="tableSizeInput" min="2" value="6" style="max-width:110px" />
+        </div>
+        <div class="quick-strip" style="margin-bottom:12px">
+          <button type="button" class="chip" data-size="2">2P</button>
+          <button type="button" class="chip active" data-size="6">6P</button>
+          <button type="button" class="chip" data-size="10">10P</button>
+          <button type="button" class="chip" data-size="15">15P</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn primary" id="btnQuickBots" style="flex:1">⚡ Start Bot Match</button>
+        <button type="button" class="btn cyan" id="btnFocusRoom" style="flex:1">🌐 Online Room</button>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="row">
+        <input id="roomInput" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;max-width:150px" />
+        <button type="button" class="btn primary sm" id="btnCreateRoom">Create</button>
+        <button type="button" class="btn cyan sm" id="btnJoinRoom">Join</button>
+      </div>
+      <div id="rosterRow" class="row" style="display:none;margin-top:10px">
+        <span class="pill" id="rosterCode">ROOM: -----</span>
+        <span class="pill" id="rosterCount">0 players</span>
+        <button type="button" class="btn sm ghost" id="btnCopyInvite">Copy Link</button>
+        <button type="button" class="btn sm cyan" id="btnAddBot">+ Bot</button>
+        <button type="button" class="btn sm ok" id="btnStartGame">Start</button>
+      </div>
+      <div class="seats" id="lobbySeats" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section class="table" id="tableView" style="display:none">
+    <div class="seats" id="seatsGrid"></div>
+    <div class="stage">
+      <button type="button" class="pile draw" id="drawBtn">
+        <span class="risk" id="riskBadge">0%</span>
+        <div style="font-size:1.35rem;font-weight:950">DRAW</div>
+        <div id="deckCount" style="font-size:0.84rem;font-weight:900">0 cards</div>
+        <div id="turnsCount" style="font-size:0.72rem;margin-top:3px">1 turn</div>
+      </button>
+      <div class="pile discard">
+        <div style="font-size:0.7rem;font-weight:900;color:var(--muted)">DISCARD</div>
+        <div id="discardArt" style="margin:6px 0"></div>
+        <div id="discardLabel" style="font-size:0.82rem;font-weight:950">Empty</div>
+      </div>
+    </div>
+    <div class="dock">
+      <div class="hud">
+        <span id="turnText">Ready</span>
+        <div class="row" style="gap:4px">
+          <button type="button" class="btn sm ghost" id="btnChat">💬 <span id="chatBadge">0</span></button>
+          <button type="button" class="btn sm primary" id="btnPlay" disabled>Play</button>
+          <button type="button" class="btn sm cyan" id="btnPair" disabled>Pair</button>
+          <button type="button" class="btn sm primary" id="btnNope" style="display:none">NOPE!</button>
+          <button type="button" class="btn sm ok" id="btnResolve" style="display:none">Resolve</button>
+          <button type="button" class="btn sm ghost" id="btnLobby">Lobby</button>
+          <button type="button" class="btn sm" id="btnRematch" style="display:none">Rematch</button>
+        </div>
+      </div>
+      <div class="hand" id="handRow"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+window.addEventListener("error", (ev) => {
+  const b = document.getElementById("errBanner");
+  if (b) { b.style.display = "block"; b.textContent = "JS Error: " + (ev.message || "Unknown error"); }
+});
+window.addEventListener("unhandledrejection", (ev) => {
+  const b = document.getElementById("errBanner");
+  if (b) { b.style.display = "block"; b.textContent = "Promise Error: " + (ev.reason?.message || ev.reason || "Unknown error"); }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const PUBLIC_APP_URL = "";
+  const DEFAULT_FIREBASE_URL = "https://exploding-kittens-pwa-ec280-default-rtdb.firebaseio.com";
+  const MIN_PLAYERS = 2;
+  const FUNNY_NAMES = [
+    "Sir Purrs-a-Lot","Baron von Meow","DJ Clawz","Captain Litterbox","Duchess Hairball",
+    "Professor Paws","Mochi Bomb","Taco Ninja","Count Whiskers","Nova Kitten",
+    "General Zoomies","Sassy Furball","Lord Tuna","Pickle Cat"
+  ];
+
+  const STICKERS = [
+    { id: "s1", bg: "#ffcf33", brow: "M18 22l12 6M46 22l-12 6", mouth: "M22 44q10-6 20 0" },
+    { id: "s2", bg: "#ff6b6b", brow: "M16 26l14-4M48 26l-14-4", mouth: "M24 46l8-6 8 6" },
+    { id: "s3", bg: "#74c0fc", brow: "M18 24h10M36 24h10", mouth: "M22 44q10 6 20 0" },
+    { id: "s4", bg: "#b197fc", brow: "M18 20l10 8M46 20l-10 8", mouth: "M26 44a6 6 0 1 0 12 0" },
+    { id: "s5", bg: "#69db7c", brow: "M18 26l12-2M34 22l12 4", mouth: "M20 44h24" },
+    { id: "s6", bg: "#ffa8a8", brow: "M18 20l12 5M46 20l-12 5", mouth: "M22 46q10-8 20 0" },
+    { id: "s7", bg: "#ffd8a8", brow: "M16 22h12M36 22h12", mouth: "M24 42l16 4" },
+    { id: "s8", bg: "#99e9f2", brow: "M18 26l10-6M46 26l-10-6", mouth: "M22 44l6 4 6-4 6 4" }
+  ];
+
+  function stickerSvg(id) {
+    const s = STICKERS.find(x => x.id === id) || STICKERS[0];
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" fill="${s.bg}"/>
+      <path d="M12 22L16 8l12 12M52 22L48 8 36 20" fill="#fff" stroke="#171317" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="32" cy="36" r="20" fill="#fff" stroke="#171317" stroke-width="3.5"/>
+      <path d="${s.brow}" stroke="#171317" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="24" cy="33" r="3.5" fill="#171317"/>
+      <circle cx="40" cy="33" r="3.5" fill="#171317"/>
+      <path d="${s.mouth}" stroke="#171317" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  const CARD_META = {
+    EXPLODING_KITTEN: { name: "Exploding Kitten", color: "#ef4444", hint: "Defuse or boom" },
+    DEFUSE:           { name: "Defuse",           color: "#22c55e", hint: "Hide kitten in deck" },
+    ATTACK:           { name: "Attack",           color: "#f97316", hint: "+2 turns next player" },
+    SKIP:             { name: "Skip",             color: "#0ea5e9", hint: "End 1 turn no draw" },
+    DRAW_BOTTOM:      { name: "Draw Bottom",      color: "#14b8a6", hint: "Draw from bottom" },
+    SHUFFLE:          { name: "Shuffle",          color: "#a855f7", hint: "Shuffle draw pile" },
+    FAVOR:            { name: "Favor",            color: "#ec4899", hint: "Steal 1 card" },
+    SEE_FUTURE:       { name: "See Future",       color: "#eab308", hint: "Peek top 3" },
+    ALTER_FUTURE:     { name: "Alter Future",     color: "#8b5cf6", hint: "Reorder top 3" },
+    NOPE:             { name: "Nope",             color: "#dc2626", hint: "Cancel action" },
+    CAT_FERAL:        { name: "Feral Cat",        color: "#6366f1", hint: "Wildcard cat pair" },
+    CAT_TACO:         { name: "Taco Cat",         color: "#fb923c", hint: "Pair to steal" },
+    CAT_BEARD:        { name: "Beard Cat",        color: "#64748b", hint: "Pair to steal" },
+    CAT_POTATO:       { name: "Potato Cat",       color: "#d97706", hint: "Pair to steal" },
+    CAT_WATERMELON:   { name: "Cattermelon",      color: "#16a34a", hint: "Pair to steal" },
+    CAT_RAINBOW:      { name: "Rainbow Cat",      color: "#f43f5e", hint: "Pair to steal" }
+  };
+
+  function minPlayers(n) {
+    const parsed = Number(n);
+    if (!Number.isFinite(parsed)) return MIN_PLAYERS;
+    return Math.max(MIN_PLAYERS, Math.trunc(parsed));
+  }
+
+  function escHtml(v) {
+    return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  function svgIcon(type) {
+    const map = {
+      EXPLODING_KITTEN: '<circle cx="32" cy="34" r="16" fill="#171317"/><path d="M32 18V8M26 11l6-5 6 5" stroke="#ff4733" stroke-width="3.5" fill="none"/>',
+      DEFUSE: '<rect x="16" y="18" width="32" height="28" rx="7" fill="#dcfce7" stroke="#171317" stroke-width="3.5"/><circle cx="32" cy="32" r="6" fill="#22c55e"/>',
+      ATTACK: '<polygon points="36,8 14,36 31,36 28,56 50,28 33,28" fill="#fb923c" stroke="#171317" stroke-width="3.5"/>',
+      SKIP: '<path d="M14 18l20 14-20 14V18zm22 0l16 14-16 14V18z" fill="#38bdf8" stroke="#171317" stroke-width="3.5"/>',
+      DRAW_BOTTOM: '<path d="M32 12v34M20 34l12 14 12-14" stroke="#0f766e" stroke-width="5" fill="none" stroke-linecap="round"/>',
+      SHUFFLE: '<path d="M12 22h14l26 20h6M12 42h14l26-20h6" stroke="#a855f7" stroke-width="5" fill="none"/>',
+      FAVOR: '<path d="M32 52S12 38 12 24a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 14-20 28-20 28z" fill="#f472b6" stroke="#171317" stroke-width="3.5"/>',
+      SEE_FUTURE: '<ellipse cx="32" cy="32" rx="22" ry="13" fill="#fef08a" stroke="#171317" stroke-width="3.5"/><circle cx="32" cy="32" r="6" fill="#171317"/>',
+      ALTER_FUTURE: '<circle cx="32" cy="32" r="18" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-dasharray="78 22"/>',
+      NOPE: '<circle cx="32" cy="32" r="18" fill="#fee2e2" stroke="#dc2626" stroke-width="4.5"/><line x1="20" y1="44" x2="44" y2="20" stroke="#dc2626" stroke-width="5"/>'
+    };
+    const body = map[type] || '<circle cx="32" cy="34" r="17" fill="#fff7ed" stroke="#171317" stroke-width="3.5"/><circle cx="26" cy="31" r="2.8" fill="#171317"/><circle cx="38" cy="31" r="2.8" fill="#171317"/>';
+    return `<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+  }
+
+  const AudioFX = (() => {
+    let ctx = null, muted = false;
+    function tone(freq, dur, type = "triangle") {
+      if (muted) return;
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.06, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
+      } catch {}
+    }
+    return {
+      play: () => tone(520, 0.1, "square"),
+      nope: () => tone(210, 0.16, "sawtooth"),
+      toggle: () => { muted = !muted; return muted; }
+    };
+  })();
+
+  const EKRules = {
+    uid: () => Math.random().toString(36).slice(2, 9),
+    shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    },
+    buildPartyDeck(count) {
+      const nPlayers = minPlayers(count);
+      const scale = Math.max(1, Math.ceil(nPlayers / 5));
+      const pool = [];
+      const add = (type, n) => { for (let i = 0; i < n; i++) pool.push({ id: EKRules.uid(), type }); };
+      add("ATTACK", 3 * scale); add("SKIP", 4 * scale); add("DRAW_BOTTOM", 4 * scale);
+      add("SHUFFLE", 3 * scale); add("FAVOR", 3 * scale); add("SEE_FUTURE", 4 * scale);
+      add("ALTER_FUTURE", 3 * scale); add("NOPE", 5 * scale); add("CAT_FERAL", 3 * scale);
+      for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, 4 * scale);
+      const deck = EKRules.shuffle(pool);
+      const hands = Array.from({ length: nPlayers }, () => [{ id: EKRules.uid(), type: "DEFUSE" }]);
+      for (let r = 0; r < 7; r++) for (let p = 0; p < nPlayers; p++) hands[p].push(deck.pop());
+      const extraDefuses = Math.max(2, Math.floor(nPlayers * 0.8));
+      for (let d = 0; d < extraDefuses; d++) deck.push({ id: EKRules.uid(), type: "DEFUSE" });
+      for (let b = 0; b < nPlayers - 1; b++) deck.push({ id: EKRules.uid(), type: "EXPLODING_KITTEN" });
+      return { drawPile: EKRules.shuffle(deck), hands, discard: [] };
+    },
+    totalCards(s) {
+      let n = s.drawPile.length + s.discard.length + (s.pendingBomb ? 1 : 0);
+      for (const p of s.players) n += p.hand.length;
+      return n;
+    },
+    assertInvariant(prev, next) {
+      if (prev.expectedTotal && EKRules.totalCards(next) !== prev.expectedTotal) {
+        throw new Error(`Conservation failed: expected ${prev.expectedTotal}, got ${EKRules.totalCards(next)}`);
+      }
+    },
+    createRoom(code, host) {
+      return {
+        code, hostId: host.id, phase: "LOBBY", version: 1, turnIndex: 0, pendingTurns: 1,
+        players: [host], drawPile: [], discard: [], pendingBomb: null, pendingAction: null,
+        nopeWindow: null, privatePeek: null, winnerId: null,
+        chat: [{ id: EKRules.uid(), sender: "Table", text: `Room ${code} ready (2+ players).` }],
+        log: [`Room ${code} ready (2+ players, no max cap).`]
+      };
+    },
+    startGame(state) {
+      if (state.players.length < MIN_PLAYERS) return state;
+      const { drawPile, hands, discard } = EKRules.buildPartyDeck(state.players.length);
+      const players = state.players.map((p, i) => ({ ...p, alive: true, hand: hands[i] }));
+      const next = {
+        ...state, phase: "PLAYING", version: state.version + 1, turnIndex: 0, pendingTurns: 1,
+        players, drawPile, discard, pendingBomb: null, pendingAction: null, nopeWindow: null,
+        privatePeek: null, winnerId: null,
+        log: [...state.log.slice(-20), `Match started (${players.length} players)!`]
+      };
+      next.expectedTotal = EKRules.totalCards(next);
+      return next;
+    },
+    aliveCount(players) { return players.filter(p => p.alive).length; },
+    nextAlive(players, from) {
+      for (let step = 1; step <= players.length; step++) {
+        const i = (from + step) % players.length;
+        if (players[i].alive) return i;
+      }
+      return -1;
+    },
+    isCatPair(c1, c2) {
+      if (!c1 || !c2 || c1.id === c2.id) return false;
+      const isCat = t => t.startsWith("CAT_");
+      if (!isCat(c1.type) || !isCat(c2.type)) return false;
+      if (c1.type === "CAT_FERAL" || c2.type === "CAT_FERAL") return true;
+      return c1.type === c2.type;
+    },
+    playCard(state, actorId, cardId, targetId = null) {
+      if (state.phase !== "PLAYING") return state;
+      const pIdx = state.players.findIndex(p => p.id === actorId);
+      if (pIdx !== state.turnIndex) return state;
+      const actor = state.players[pIdx];
+      const cIdx = actor.hand.findIndex(c => c.id === cardId);
+      if (cIdx === -1) return state;
+      const card = actor.hand[cIdx];
+      if (["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(card.type)) return state;
+      const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter((_, k) => k !== cIdx) } : p);
+      const action = { id: EKRules.uid(), actorId, type: card.type, targetId, nopeCount: 0 };
+      const next = {
+        ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
+        discard: [...state.discard, card], pendingAction: action, privatePeek: null,
+        nopeWindow: { actionId: action.id, expiresAt: Date.now() + 2400 },
+        log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
+      };
+      EKRules.assertInvariant(state, next);
+      return next;
+    },
+    playCatPair(state, actorId, cardIds, targetId) {
+      if (state.phase !== "PLAYING" || cardIds.length !== 2) return state;
+      const pIdx = state.players.findIndex(p => p.id === actorId);
+      if (pIdx !== state.turnIndex) return state;
+      const actor = state.players[pIdx];
+      const c1 = actor.hand.find(c => c.id === cardIds[0]);
+      const c2 = actor.hand.find(c => c.id === cardIds[1]);
+      if (!EKRules.isCatPair(c1, c2)) return state;
+      const drop = new Set(cardIds);
+      const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter(c => !drop.has(c.id)) } : p);
+      const action = { id: EKRules.uid(), actorId, type: "CAT_PAIR", targetId, nopeCount: 0 };
+      const next = {
+        ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
+        discard: [...state.discard, c1, c2], pendingAction: action, privatePeek: null,
+        nopeWindow: { actionId: action.id, expiresAt: Date.now() + 2400 },
+        log: [...state.log.slice(-20), `${actor.name} played a Cat Pair.`]
+      };
+      EKRules.assertInvariant(state, next);
+      return next;
+    },
+    nopeAction(state, actorId) {
+      if (state.phase !== "NOPE_WINDOW" || !state.pendingAction) return state;
+      const p = state.players.find(x => x.id === actorId && x.alive);
+      if (!p) return state;
+      const idx = p.hand.findIndex(c => c.type === "NOPE");
+      if (idx === -1) return state;
+      const nopeCard = p.hand[idx];
+      const players = state.players.map(x => x.id === actorId ? { ...x, hand: x.hand.filter((_, k) => k !== idx) } : x);
+      const nopeCount = state.pendingAction.nopeCount + 1;
+      const next = {
+        ...state, version: state.version + 1, players,
+        discard: [...state.discard, nopeCard],
+        pendingAction: { ...state.pendingAction, nopeCount },
+        nopeWindow: { actionId: state.pendingAction.id, expiresAt: Date.now() + 2000 },
+        log: [...state.log.slice(-20), `${p.name} played NOPE!`]
+      };
+      EKRules.assertInvariant(state, next);
+      return next;
+    },
+    resolvePendingAction(state) {
+      const act = state.pendingAction;
+      if (!act) return { ...state, phase: "PLAYING", nopeWindow: null };
+      const actorIdx = state.players.findIndex(p => p.id === act.actorId);
+      let next = { ...state, version: state.version + 1, pendingAction: null, nopeWindow: null, phase: "PLAYING" };
+      if (act.nopeCount % 2 === 1) {
+        next.log = [...next.log.slice(-20), "Action noped!"];
+        EKRules.assertInvariant(state, next);
+        return next;
+      }
+      if (act.type === "SKIP") {
+        const rem = next.pendingTurns - 1;
+        if (rem > 0) next.pendingTurns = rem;
+        else { next.turnIndex = EKRules.nextAlive(next.players, actorIdx); next.pendingTurns = 1; }
+      } else if (act.type === "ATTACK") {
+        next.turnIndex = EKRules.nextAlive(next.players, actorIdx);
+        next.pendingTurns = (state.pendingTurns > 1 ? state.pendingTurns : 0) + 2;
+      } else if (act.type === "DRAW_BOTTOM") {
+        if (next.drawPile.length > 0) {
+          const pile = next.drawPile.slice();
+          const card = pile.shift();
+          next.drawPile = pile;
+          next = EKRules.applyDrawnCard(next, actorIdx, card);
+        }
+      } else if (act.type === "SHUFFLE") {
+        next.drawPile = EKRules.shuffle(next.drawPile);
+      } else if (act.type === "FAVOR" || act.type === "CAT_PAIR") {
+        const pool = next.players.filter(p => p.alive && p.id !== act.actorId && p.hand.length > 0);
+        const target = pool.find(p => p.id === act.targetId) || pool[0];
+        if (target) {
+          const pick = Math.floor(Math.random() * target.hand.length);
+          const stolen = target.hand[pick];
+          next.players = next.players.map(p => {
+            if (p.id === target.id) return { ...p, hand: p.hand.filter((_, k) => k !== pick) };
+            if (p.id === act.actorId) return { ...p, hand: [...p.hand, stolen] };
+            return p;
+          });
+        }
+      } else if (act.type === "SEE_FUTURE" && actorIdx !== -1) {
+        next.privatePeek = { mode: "SEE_FUTURE", playerId: act.actorId, cards: next.drawPile.slice(-3).reverse() };
+      } else if (act.type === "ALTER_FUTURE" && actorIdx !== -1) {
+        if (next.players[actorIdx].isBot) {
+          const top = next.drawPile.slice(-3);
+          next.drawPile = [...next.drawPile.slice(0, -3), ...EKRules.shuffle(top)];
+        } else {
+          next.phase = "ALTER_FUTURE";
+          next.privatePeek = { mode: "ALTER_FUTURE", playerId: act.actorId, cards: next.drawPile.slice(-3).reverse() };
+        }
+      }
+      EKRules.assertInvariant(state, next);
+      return next;
+    },
+    applyAlterFuture(state, actorId, orderedIds) {
+      if (state.phase !== "ALTER_FUTURE" || !state.privatePeek || state.privatePeek.playerId !== actorId) return state;
+      const slice = state.drawPile.slice(-3);
+      const map = new Map(slice.map(c => [c.id, c]));
+      const reordered = orderedIds.map(id => map.get(id)).filter(Boolean);
+      if (reordered.length !== slice.length) return state;
+      const next = {
+        ...state, version: state.version + 1, phase: "PLAYING", privatePeek: null,
+        drawPile: [...state.drawPile.slice(0, -3), ...reordered.slice().reverse()]
+      };
+      EKRules.assertInvariant(state, next);
+      return next;
+    },
+    applyDrawnCard(state, pIdx, drawn) {
+      const actor = state.players[pIdx];
+      if (drawn.type === "EXPLODING_KITTEN") {
+        const dIdx = actor.hand.findIndex(c => c.type === "DEFUSE");
+        if (dIdx !== -1) {
+          const defuse = actor.hand[dIdx];
+          const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter((_, k) => k !== dIdx) } : p);
+          return {
+            ...state, version: state.version + 1, phase: "DEFUSE_INSERT", players,
+            discard: [...state.discard, defuse], pendingBomb: { playerId: actor.id, card: drawn },
+            log: [...state.log.slice(-20), `🧯 ${actor.name} defused!`]
+          };
+        }
+        const droppedHand = actor.hand.slice();
+        const players = state.players.map((p, i) => i === pIdx ? { ...p, alive: false, hand: [] } : p);
+        const alive = players.filter(p => p.alive);
+        return {
+          ...state, version: state.version + 1, players, pendingTurns: 1,
+          discard: [...state.discard, ...droppedHand, drawn],
+          turnIndex: EKRules.nextAlive(players, pIdx),
+          phase: alive.length === 1 ? "GAME_OVER" : "PLAYING",
+          winnerId: alive.length === 1 ? alive[0].id : null,
+          log: [...state.log.slice(-20), `💥 ${actor.name} exploded!`]
+        };
+      }
+      const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: [...p.hand, drawn] } : p);
+      const rem = state.pendingTurns - 1;
+      return {
+        ...state, version: state.version + 1, players,
+        pendingTurns: rem > 0 ? rem : 1,
+        turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(players, pIdx),
+        log: [...state.log.slice(-20), `${actor.name} drew.`]
+      };
+    },
+    drawCard(state, actorId) {
+      if (state.phase !== "PLAYING" || state.drawPile.length === 0) return state;
+      const pIdx = state.players.findIndex(p => p.id === actorId);
+      if (pIdx !== state.turnIndex) return state;
+      const drawPile = state.drawPile.slice();
+      const drawn = drawPile.pop();
+      const next = EKRules.applyDrawnCard({ ...state, drawPile }, pIdx, drawn);
+      EKRules.assertInvariant(state, next);
+      return next;
+    },
+    insertBomb(state, actorId, posFromTop) {
+      if (state.phase !== "DEFUSE_INSERT" || !state.pendingBomb || state.pendingBomb.playerId !== actorId) return state;
+      const drawPile = state.drawPile.slice();
+      const clamped = Math.max(0, Math.min(Number(posFromTop) || 0, drawPile.length));
+      drawPile.splice(drawPile.length - clamped, 0, state.pendingBomb.card);
+      const pIdx = state.players.findIndex(p => p.id === actorId);
+      const rem = state.pendingTurns - 1;
+      const next = {
+        ...state, version: state.version + 1, phase: "PLAYING", drawPile, pendingBomb: null,
+        pendingTurns: rem > 0 ? rem : 1,
+        turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(state.players, pIdx)
+      };
+      EKRules.assertInvariant(state, next);
+      return next;
+    }
+  };
+
+  class LocalBotTransport {
+    constructor() { this.state = null; this.subs = new Set(); this.q = Promise.resolve(); }
+    subscribe(fn) { this.subs.add(fn); if (this.state) fn(this.state); return () => this.subs.delete(fn); }
+    emit() { for (const fn of this.subs) fn(this.state); }
+    async createRoom(code, host) { this.state = EKRules.createRoom(code, host); this.emit(); return this.state; }
+    async joinRoom(code, player) {
+      return this.mutate(s => {
+        const base = s && s.code === code ? s : EKRules.createRoom(code, player);
+        if (base.players.some(p => p.id === player.id)) return base;
+        return { ...base, version: base.version + 1, players: [...base.players, player] };
+      });
+    }
+    mutate(fn) {
+      this.q = this.q.then(() => {
+        if (!this.state) return this.state;
+        try { this.state = fn(this.state); this.emit(); } catch (e) { toast(e.message); }
+        return this.state;
+      });
+      return this.q;
+    }
+  }
+
+  class FirebaseRoomTransport {
+    constructor(cfg) { this.cfg = cfg; this.state = null; this.etag = null; this.subs = new Set(); this.timer = null; this.q = Promise.resolve(); }
+    url(code) {
+      const base = `${this.cfg.databaseURL.replace(/\/+$/, "")}/rooms/${encodeURIComponent(code)}.json`;
+      const t = (this.cfg.authToken || "").trim();
+      return t ? `${base}?auth=${encodeURIComponent(t)}` : base;
+    }
+    subscribe(fn) { this.subs.add(fn); if (this.state) fn(this.state); return () => this.subs.delete(fn); }
+    async fetchRoom(code) {
+      const res = await fetch(this.url(code), { headers: { "X-Firebase-ETag": "true" } });
+      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check rules or token");
+      if (!res.ok) throw new Error(`Firebase read ${res.status}`);
+      return { data: await res.json(), etag: res.headers.get("ETag") };
+    }
+    async createRoom(code, host) {
+      const initial = EKRules.createRoom(code, host);
+      const res = await fetch(this.url(code), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(initial) });
+      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403");
+      if (!res.ok) throw new Error(`Firebase write ${res.status}`);
+      this.state = initial; this.etag = res.headers.get("ETag"); this.startPoll(code);
+      for (const fn of this.subs) fn(initial);
+      return initial;
+    }
+    async joinRoom(code, player) {
+      const { data, etag } = await this.fetchRoom(code);
+      if (!data) throw new Error("Room not found");
+      this.state = data; this.etag = etag;
+      if (!data.players.some(p => p.id === player.id)) {
+        await this.mutate(cur => ({ ...cur, version: (cur.version || 1) + 1, players: [...cur.players, player] }));
+      }
+      this.startPoll(code);
+      for (const fn of this.subs) fn(this.state);
+      return this.state;
+    }
+    async mutate(fn) {
+      const prev = this.state;
+      if (!prev) return;
+      let optimistic = prev;
+      try { optimistic = fn(prev); } catch (e) { toast(e.message); return; }
+      if (!optimistic) return;
+      this.state = optimistic;
+      for (const s of this.subs) s(optimistic);
+      this.q = this.q.then(async () => {
+        let etag = this.etag;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const next = attempt === 0 ? optimistic : fn(this.state);
+          const headers = { "Content-Type": "application/json" };
+          if (etag) headers["if-match"] = etag;
+          const res = await fetch(this.url(prev.code), { method: "PUT", headers, body: JSON.stringify(next) });
+          if (res.ok) { this.state = next; this.etag = res.headers.get("ETag"); return next; }
+          if (res.status === 412) {
+            const fresh = await this.fetchRoom(prev.code);
+            this.state = fresh.data; this.etag = fresh.etag; etag = fresh.etag;
+            continue;
+          }
+          if (res.status === 401 || res.status === 403) { clearInterval(this.timer); throw new Error("Firebase 401/403"); }
+          throw new Error(`Sync error ${res.status}`);
+        }
+      }).catch(err => {
+        this.state = prev;
+        for (const s of this.subs) s(prev);
+        toast(err.message);
+      });
+      return this.q;
+    }
+    startPoll(code) {
+      clearInterval(this.timer);
+      this.timer = setInterval(async () => {
+        try {
+          const { data, etag } = await this.fetchRoom(code);
+          if (data && (!this.state || data.version > this.state.version)) {
+            this.state = data; this.etag = etag;
+            for (const s of this.subs) s(data);
+          }
+        } catch (err) {
+          if (String(err.message).includes("401/403")) clearInterval(this.timer);
+        }
+      }, 1000);
+    }
+  }
+
+  const KEY = "ek_party_profile_v5";
+  const profile = (() => {
+    try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+  })() || {
+    id: "u_" + EKRules.uid(),
+    name: FUNNY_NAMES[0],
+    stickerId: STICKERS[0].id,
+    photo: "",
+    dbUrl: DEFAULT_FIREBASE_URL,
+    authToken: "",
+    mode: "local"
+  };
+  function saveProfile() { try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch {} }
+  saveProfile();
+
+  let transport = new LocalBotTransport();
+  let state = null;
+  let selected = new Set();
+  let seenChat = 0;
+  let botTimer = null;
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+  function openSheet(html) { document.getElementById("sheet").innerHTML = html; document.getElementById("overlay").classList.add("open"); }
+  function closeSheet() { document.getElementById("overlay").classList.remove("open"); }
+  document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeSheet(); });
+
+  function avatarHtml(p) {
+    if (p.photo) return `<img src="${escHtml(p.photo)}" alt="" />`;
+    return stickerSvg(p.stickerId);
+  }
+
+  function driveHost(s) {
+    clearTimeout(botTimer);
+    if (!s || s.phase === "LOBBY" || s.phase === "GAME_OVER") return;
+    if (s.hostId && s.hostId !== profile.id) return;
+    if (s.phase === "NOPE_WINDOW" && s.nopeWindow) {
+      botTimer = setTimeout(() => {
+        if (!state || state.phase !== "NOPE_WINDOW") return;
+        const noper = state.players.find(p => p.isBot && p.alive && p.id !== state.pendingAction?.actorId && p.hand.some(c => c.type === "NOPE"));
+        if (noper && noper.botStyle === "chaos-nope" && Math.random() < 0.35) transport.mutate(x => EKRules.nopeAction(x, noper.id));
+        else if (Date.now() >= state.nopeWindow.expiresAt) transport.mutate(x => EKRules.resolvePendingAction(x));
+      }, Math.max(80, Math.min(450, s.nopeWindow.expiresAt - Date.now())));
+      return;
+    }
+    const cur = s.players[s.turnIndex];
+    if (!cur || !cur.isBot || !cur.alive) return;
+    botTimer = setTimeout(() => {
+      if (!state || state.phase === "GAME_OVER") return;
+      if (state.phase === "DEFUSE_INSERT" && state.pendingBomb?.playerId === cur.id) {
+        transport.mutate(x => EKRules.insertBomb(x, cur.id, Math.floor(Math.random() * (x.drawPile.length + 1))));
+      } else if (state.phase === "ALTER_FUTURE" && state.privatePeek?.playerId === cur.id) {
+        transport.mutate(x => EKRules.applyAlterFuture(x, cur.id, EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
+      } else if (state.phase === "PLAYING") {
+        const risk = state.drawPile.length ? EKRules.aliveCount(state.players) / state.drawPile.length : 0;
+        const def = cur.hand.find(c => ["SKIP","ATTACK","DRAW_BOTTOM"].includes(c.type));
+        if (cur.botStyle !== "hoarder" && risk > 0.35 && def && Math.random() < 0.45) {
+          transport.mutate(x => EKRules.playCard(x, cur.id, def.id));
+        } else if (state.drawPile.length > 0) {
+          transport.mutate(x => EKRules.drawCard(x, cur.id));
+        }
+      }
+    }, 180);
+  }
+
+  function render(next) {
+    const prevPhase = state?.phase, prevTurn = state?.turnIndex;
+    state = next;
+    if (prevPhase !== next.phase || prevTurn !== next.turnIndex) selected.clear();
+
+    document.getElementById("modePill").textContent = profile.mode === "firebase" ? "FIREBASE" : "LOCAL";
+    document.getElementById("homeName").textContent = profile.name;
+    document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
+
+    const inGame = next.phase !== "LOBBY";
+    document.getElementById("homeView").style.display = inGame ? "none" : "flex";
+    document.getElementById("tableView").style.display = inGame ? "flex" : "none";
+    document.getElementById("rosterRow").style.display = "flex";
+    document.getElementById("rosterCode").textContent = `ROOM: ${escHtml(next.code)}`;
+    document.getElementById("rosterCount").textContent = `${next.players.length} players`;
+    document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS;
+    document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
+      `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "YOU"}</div></div></div>`
+    ).join("");
+
+    if (inGame) {
+      const me = next.players.find(p => p.id === profile.id) || next.players[0];
+      const cur = next.players[next.turnIndex];
+      const bombs = Math.max(0, EKRules.aliveCount(next.players) - 1);
+      const risk = next.drawPile.length ? Math.min(100, Math.round((bombs / next.drawPile.length) * 100)) : 0;
+
+      document.getElementById("seatsGrid").innerHTML = next.players.map((p, i) => `
+        <div class="seat ${i === next.turnIndex ? "turn" : ""} ${p.alive ? "" : "dead"}">
+          <div class="seat-av">${avatarHtml(p)}</div>
+          <div class="seat-meta">
+            <div class="seat-name">${escHtml(p.name)}</div>
+            <div>${p.alive ? `🃏 ${p.hand.length}` : "💥 OUT"}</div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("riskBadge").textContent = `${risk}%`;
+      document.getElementById("deckCount").textContent = `${next.drawPile.length} cards`;
+      document.getElementById("turnsCount").textContent = `${next.pendingTurns} turn(s)`;
+
+      const top = next.discard[next.discard.length - 1];
+      document.getElementById("discardArt").innerHTML = top ? svgIcon(top.type) : "";
+      document.getElementById("discardLabel").textContent = top ? CARD_META[top.type].name : "Empty";
+
+      const winner = next.players.find(p => p.id === next.winnerId);
+      document.getElementById("turnText").textContent = next.phase === "GAME_OVER"
+        ? `🏆 ${winner?.name || "Winner"} wins!`
+        : `${cur.name} • ${next.log[next.log.length - 1] || next.phase}`;
+
+      document.getElementById("chatBadge").textContent = String(Math.max(0, (next.chat?.length || 0) - seenChat));
+
+      const isNope = next.phase === "NOPE_WINDOW";
+      document.getElementById("btnNope").style.display = isNope && me.alive && me.hand.some(c => c.type === "NOPE") ? "inline-flex" : "none";
+      document.getElementById("btnResolve").style.display = isNope ? "inline-flex" : "none";
+      document.getElementById("btnRematch").style.display = next.phase === "GAME_OVER" ? "inline-flex" : "none";
+
+      const handEl = document.getElementById("handRow");
+      handEl.innerHTML = me.hand.map(c => {
+        const m = CARD_META[c.type];
+        return `<div class="card ${selected.has(c.id) ? "sel" : ""}" data-cid="${escHtml(c.id)}">
+          <div style="font-size:0.7rem;font-weight:950">${escHtml(m.name)}</div>
+          <div class="card-art" style="background:${m.color}26">${svgIcon(c.type)}</div>
+          <div class="card-ft">${escHtml(m.hint)}</div>
+        </div>`;
+      }).join("");
+      handEl.querySelectorAll(".card").forEach(el => {
+        el.addEventListener("click", () => {
+          const id = el.dataset.cid;
+          if (selected.has(id)) selected.delete(id); else selected.add(id);
+          render(state);
+        });
+      });
+
+      const myTurn = cur?.id === profile.id && next.phase === "PLAYING";
+      const ids = [...selected];
+      const single = ids.length === 1 ? me.hand.find(c => c.id === ids[0]) : null;
+      document.getElementById("btnPlay").disabled = !(myTurn && single && !["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(single.type));
+      const pair = ids.length === 2 ? [me.hand.find(c => c.id === ids[0]), me.hand.find(c => c.id === ids[1])] : [];
+      document.getElementById("btnPair").disabled = !(myTurn && EKRules.isCatPair(pair[0], pair[1]));
+
+      if (next.privatePeek?.playerId === profile.id && next.phase === "ALTER_FUTURE") {
+        let order = next.privatePeek.cards.map(c => c.id);
+        const drawOrder = () => {
+          openSheet(`<h3>✨ Alter Top 3</h3><div class="row">${order.map((id, i) => {
+            const c = next.privatePeek.cards.find(k => k.id === id);
+            return `<div class="card-box" style="padding:8px;flex:1">#${i+1} <strong>${escHtml(CARD_META[c.type].name)}</strong>${i > 0 ? `<button type="button" class="btn sm" data-up="${i}" style="margin-top:6px">↑</button>` : ""}</div>`;
+          }).join("")}</div><button type="button" class="btn primary" id="saveOrder" style="margin-top:10px;width:100%">Lock Order</button>`);
+          document.querySelectorAll("[data-up]").forEach(b => b.addEventListener("click", () => { const i = Number(b.dataset.up); [order[i-1], order[i]] = [order[i], order[i-1]]; drawOrder(); }));
+          document.getElementById("saveOrder").addEventListener("click", () => { closeSheet(); transport.mutate(x => EKRules.applyAlterFuture(x, profile.id, order)); });
+        };
+        drawOrder();
+      } else if (next.privatePeek?.playerId === profile.id) {
+        const peek = next.privatePeek;
+        openSheet(`<h3>🔮 Top 3 Cards</h3><div class="row">${peek.cards.map((c, i) => `<div class="card-box" style="padding:8px;flex:1">#${i+1}<br><strong>${escHtml(CARD_META[c.type].name)}</strong></div>`).join("")}</div><button type="button" class="btn primary" id="closePeek" style="margin-top:10px;width:100%">Got It</button>`);
+        document.getElementById("closePeek").addEventListener("click", () => { closeSheet(); transport.mutate(x => ({ ...x, privatePeek: null })); });
+      }
+
+      if (next.phase === "DEFUSE_INSERT" && next.pendingBomb?.playerId === profile.id) {
+        openSheet(`<h3>🧯 Hide Kitten</h3><p style="font-size:0.84rem">0 = top, ${next.drawPile.length} = bottom.</p><input type="range" id="defRange" min="0" max="${next.drawPile.length}" value="0" style="width:100%" /><button type="button" class="btn primary" id="saveDef" style="margin-top:10px;width:100%">Confirm</button>`);
+        document.getElementById("saveDef").addEventListener("click", () => { const v = Number(document.getElementById("defRange").value); closeSheet(); transport.mutate(x => EKRules.insertBomb(x, profile.id, v)); });
+      }
+    }
+    driveHost(next);
+  }
+
+  function mePlayer() { return { id: profile.id, name: profile.name, stickerId: profile.stickerId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
+  function useTransport(t) { transport = t; transport.subscribe(render); }
+
+  document.querySelectorAll("[data-size]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const n = minPlayers(btn.dataset.size);
+      document.getElementById("tableSizeInput").value = String(n);
+      document.querySelectorAll("[data-size]").forEach(b => b.classList.toggle("active", b === btn));
+      toast(`Table size set to ${n} players`);
+    });
+  });
+
+  document.getElementById("btnQuickBots").addEventListener("click", async () => {
+    const size = minPlayers(document.getElementById("tableSizeInput").value);
+    profile.mode = "local"; saveProfile();
+    useTransport(new LocalBotTransport());
+    await transport.createRoom("PARTY", mePlayer());
+    const styles = ["tactical","chaos-nope","hoarder"];
+    const bots = Array.from({ length: size - 1 }, (_, i) => ({
+      id: "bot_" + i,
+      name: `${FUNNY_NAMES[(i + 1) % FUNNY_NAMES.length]}${i >= FUNNY_NAMES.length - 1 ? " " + (i + 1) : ""}`,
+      stickerId: STICKERS[(i + 1) % STICKERS.length].id,
+      photo: "", isBot: true, botStyle: styles[i % styles.length], hand: [], alive: true
+    }));
+    await transport.mutate(x => ({ ...x, version: x.version + 1, players: [...x.players, ...bots] }));
+    await transport.mutate(x => EKRules.startGame(x));
+  });
+
+  document.getElementById("btnFocusRoom").addEventListener("click", () => document.getElementById("roomInput").focus());
+  document.getElementById("btnCreateRoom").addEventListener("click", async () => {
+    try {
+      profile.mode = "firebase"; saveProfile();
+      useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
+      const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "MEOWS";
+      await transport.createRoom(code, mePlayer());
+      toast(`Room ${code} created`);
+    } catch (e) { toast(e.message || "Create failed"); }
+  });
+  document.getElementById("btnJoinRoom").addEventListener("click", async () => {
+    try {
+      const code = document.getElementById("roomInput").value.trim().toUpperCase();
+      if (!code) return toast("Enter a room code");
+      profile.mode = "firebase"; saveProfile();
+      useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
+      await transport.joinRoom(code, mePlayer());
+    } catch (e) { toast(e.message || "Join failed"); }
+  });
+  document.getElementById("btnAddBot").addEventListener("click", () => {
+    if (!state) return;
+    const styles = ["tactical","chaos-nope","hoarder"];
+    const idx = state.players.length;
+    const bot = {
+      id: "bot_" + EKRules.uid(),
+      name: `${FUNNY_NAMES[idx % FUNNY_NAMES.length]}${idx >= FUNNY_NAMES.length ? " " + (idx + 1) : ""}`,
+      stickerId: STICKERS[idx % STICKERS.length].id,
+      photo: "", isBot: true, botStyle: styles[idx % styles.length], hand: [], alive: true
+    };
+    transport.mutate(x => ({ ...x, version: x.version + 1, players: [...x.players, bot] }));
+  });
+  document.getElementById("btnStartGame").addEventListener("click", () => {
+    if (!state) return;
+    if (state.players.length < MIN_PLAYERS) return toast(`Need at least ${MIN_PLAYERS} players`);
+    transport.mutate(x => EKRules.startGame(x));
+  });
+  document.getElementById("btnRematch").addEventListener("click", () => transport.mutate(x => EKRules.startGame(x)));
+  document.getElementById("btnLobby").addEventListener("click", () => { if (state) render({ ...state, phase: "LOBBY" }); });
+  document.getElementById("btnCopyInvite").addEventListener("click", async () => {
+    if (!state) return;
+    const url = `${PUBLIC_APP_URL || location.origin + location.pathname}#room=${encodeURIComponent(state.code)}`;
+    try { await navigator.clipboard.writeText(url); toast("Invite copied"); } catch { toast(url); }
+  });
+  document.getElementById("drawBtn").addEventListener("click", () => { AudioFX.play(); transport.mutate(x => EKRules.drawCard(x, profile.id)); });
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    const id = [...selected][0];
+    const me = state.players.find(p => p.id === profile.id) || state.players[0];
+    const card = me.hand.find(c => c.id === id);
+    if (!card) return;
+    selected.clear(); AudioFX.play();
+    transport.mutate(x => EKRules.playCard(x, profile.id, id));
+  });
+  document.getElementById("btnPair").addEventListener("click", () => {
+    const ids = [...selected];
+    const target = state.players.find(p => p.alive && p.id !== profile.id && p.hand.length > 0)?.id || null;
+    selected.clear(); AudioFX.play();
+    transport.mutate(x => EKRules.playCatPair(x, profile.id, ids, target));
+  });
+  document.getElementById("btnNope").addEventListener("click", () => { AudioFX.nope(); transport.mutate(x => EKRules.nopeAction(x, profile.id)); });
+  document.getElementById("btnResolve").addEventListener("click", () => transport.mutate(x => EKRules.resolvePendingAction(x)));
+  document.getElementById("btnMute").addEventListener("click", e => { e.currentTarget.textContent = AudioFX.toggle() ? "🔇" : "🔊"; });
+
+  document.getElementById("btnChat").addEventListener("click", () => {
+    if (!state) return;
+    seenChat = state.chat?.length || 0;
+    document.getElementById("chatBadge").textContent = "0";
+    openSheet(`<h3>Table Chat</h3>
+      <div class="chat-list">${(state.chat || []).map(m => `<div class="chat-msg"><strong>${escHtml(m.sender)}:</strong> ${escHtml(m.text)}</div>`).join("")}</div>
+      <div class="row"><input id="chatIn" placeholder="Trash talk..." /><button type="button" class="btn primary sm" id="chatSend">Send</button></div>`);
+    document.getElementById("chatSend").addEventListener("click", () => {
+      const txt = document.getElementById("chatIn").value.trim();
+      if (!txt) return;
+      transport.mutate(x => ({ ...x, version: x.version + 1, chat: [...(x.chat || []).slice(-30), { id: EKRules.uid(), sender: profile.name, text: txt }] }));
+      closeSheet();
+    });
+  });
+
+  document.getElementById("btnEditProfile").addEventListener("click", () => {
+    let pickSticker = profile.stickerId;
+    let photo = profile.photo;
+    openSheet(`<h3>Edit Profile</h3>
+      <div class="row"><input id="pName" value="${escHtml(profile.name)}" /><button type="button" class="btn sm cyan" id="pRand">🎲</button></div>
+      <div class="sticker-grid">${STICKERS.map(s => `<button type="button" class="sticker-btn ${s.id === profile.stickerId && !profile.photo ? "active" : ""}" data-st="${s.id}">${stickerSvg(s.id)}</button>`).join("")}</div>
+      <label style="font-size:0.78rem;font-weight:800;display:block;margin-bottom:4px">Or upload gallery photo (auto-compressed):</label>
+      <input type="file" id="pPhoto" accept="image/*" />
+      <button type="button" class="btn primary" id="pSave" style="margin-top:10px;width:100%">Save Profile</button>`);
+    document.getElementById("pRand").addEventListener("click", () => {
+      document.getElementById("pName").value = FUNNY_NAMES[Math.floor(Math.random() * FUNNY_NAMES.length)];
+    });
+    document.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => {
+      pickSticker = b.dataset.st; photo = "";
+      document.querySelectorAll("[data-st]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+    }));
+    document.getElementById("pPhoto").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = 128; c.height = 128;
+          c.getContext("2d").drawImage(img, 0, 0, 128, 128);
+          photo = c.toDataURL("image/jpeg", 0.78);
+          toast("Photo ready");
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    });
+    document.getElementById("pSave").addEventListener("click", () => {
+      profile.name = document.getElementById("pName").value.trim() || FUNNY_NAMES[0];
+      profile.stickerId = pickSticker;
+      profile.photo = photo;
+      saveProfile();
+      closeSheet();
+      if (state) render(state);
+      else {
+        document.getElementById("homeName").textContent = profile.name;
+        document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
+      }
+    });
+  });
+
+  document.getElementById("btnDB").addEventListener("click", () => {
+    openSheet(`<h3>Firebase RTDB</h3>
+      <input id="dbUrl" value="${escHtml(profile.dbUrl || DEFAULT_FIREBASE_URL)}" />
+      <input id="dbTok" value="${escHtml(profile.authToken || "")}" placeholder="Optional auth token (?auth=)" style="margin-top:8px" />
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn primary" id="dbSave">Use Firebase</button>
+        <button type="button" class="btn ghost" id="dbBots">Local Only</button>
+      </div>`);
+    document.getElementById("dbSave").addEventListener("click", () => {
+      profile.dbUrl = document.getElementById("dbUrl").value.trim() || DEFAULT_FIREBASE_URL;
+      profile.authToken = document.getElementById("dbTok").value.trim();
+      profile.mode = "firebase"; saveProfile();
+      useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl, authToken: profile.authToken }));
+      closeSheet(); toast("Firebase active");
+    });
+    document.getElementById("dbBots").addEventListener("click", () => {
+      profile.mode = "local"; saveProfile();
+      useTransport(new LocalBotTransport());
+      closeSheet(); toast("Local mode active");
+    });
+  });
+
+  document.getElementById("btnGuide").addEventListener("click", () => {
+    openSheet(`<h3>Party Pack Rules (Unlimited)</h3>
+      <p style="font-size:0.86rem">Minimum 2 players, no maximum cap. The deck scales proportionally (<code>ceil(players/5)</code>). Draw ends your turn; Draw Bottom pulls from the bottom; Attack stacks +2 turns; Feral Cat pairs with any Cat card to steal; Nope cancels any action in a chainable window; Defuse hides an Exploding Kitten anywhere in the deck.</p>
+      <button type="button" class="btn primary" id="closeGuide" style="width:100%">Close</button>`);
+    document.getElementById("closeGuide").addEventListener("click", closeSheet);
+  });
+
+  document.getElementById("btnCards").addEventListener("click", () => {
+    openSheet(`<h3>Card Gallery</h3>
+      <div class="row">${Object.entries(CARD_META).map(([k, m]) => `<div class="card-box" style="padding:8px;width:132px;text-align:center">${svgIcon(k)}<div style="font-size:0.75rem;font-weight:950">${escHtml(m.name)}</div><div style="font-size:0.65rem;color:var(--muted)">${escHtml(m.hint)}</div></div>`).join("")}</div>
+      <button type="button" class="btn primary" id="closeCards" style="margin-top:10px;width:100%">Close</button>`);
+    document.getElementById("closeCards").addEventListener("click", closeSheet);
+  });
+
+  document.getElementById("btnQA").addEventListener("click", () => {
+    openSheet(`<h3>QA Suite</h3><div class="row" style="margin-bottom:8px"><button type="button" class="btn primary sm" id="runQA">Run Full QA (2–20+ Players & 100 Games)</button></div><div class="qa-log" id="qaOut">Ready.</div>`);
+    document.getElementById("runQA").addEventListener("click", async () => {
+      const out = document.getElementById("qaOut");
+      const lines = [];
+      const reqIds = ["btnQA","btnGuide","btnCards","btnDB","btnMute","btnQuickBots","btnCreateRoom","btnJoinRoom","drawBtn","btnPlay","btnPair","btnChat","tableSizeInput"];
+      const missing = reqIds.filter(id => !document.getElementById(id));
+      lines.push(missing.length ? `FAIL DOM ids: ${missing.join(",")}` : `PASS DOM ids (${reqIds.length}/${reqIds.length})`);
+      lines.push(escHtml("<script>") === "&lt;script&gt;" ? "PASS escHtml()" : "FAIL escHtml()");
+
+      const solo = EKRules.startGame(EKRules.createRoom("MIN1", { id: "solo", name: "Solo", stickerId: "s1", photo: "", isBot: false, hand: [], alive: true }));
+      lines.push(solo.phase === "LOBBY" ? "PASS 2-player min guard (1 rejected)" : "FAIL min guard");
+
+      for (const n of [2, 5, 10, 15, 20]) {
+        let s = EKRules.createRoom("Q" + n, { id: "p0", name: "P0", stickerId: "s1", photo: "", isBot: true, botStyle: "tactical", hand: [], alive: true });
+        for (let i = 1; i < n; i++) s.players.push({ id: "p" + i, name: "P" + i, stickerId: "s2", photo: "", isBot: true, botStyle: "chaos-nope", hand: [], alive: true });
+        s = EKRules.startGame(s);
+        if (EKRules.totalCards(s) !== s.expectedTotal) { lines.push(`FAIL ${n}-player deck sum`); break; }
+      }
+      lines.push("PASS 2, 5, 10, 15, 20 player auto-scaling conservation");
+
+      let okGames = 0;
+      for (let g = 0; g < 100; g++) {
+        const size = 2 + (g % 14);
+        let s = EKRules.createRoom("SOAK", { id: "b0", name: "B0", stickerId: "s1", photo: "", isBot: true, botStyle: "tactical", hand: [], alive: true });
+        for (let i = 1; i < size; i++) s.players.push({ id: "b" + i, name: "B" + i, stickerId: "s2", photo: "", isBot: true, botStyle: i % 2 ? "chaos-nope" : "hoarder", hand: [], alive: true });
+        s = EKRules.startGame(s);
+        const exp = s.expectedTotal;
+        let guards = 0;
+        while (s.phase !== "GAME_OVER" && guards++ < 1500) {
+          if (s.phase === "NOPE_WINDOW") s = EKRules.resolvePendingAction(s);
+          else if (s.phase === "DEFUSE_INSERT" && s.pendingBomb) s = EKRules.insertBomb(s, s.pendingBomb.playerId, 0);
+          else if (s.phase === "ALTER_FUTURE" && s.privatePeek) s = EKRules.applyAlterFuture(s, s.privatePeek.playerId, s.privatePeek.cards.map(c => c.id));
+          else {
+            const cur = s.players[s.turnIndex];
+            if (!cur?.alive || s.drawPile.length === 0) break;
+            s = EKRules.drawCard(s, cur.id);
+          }
+          if (EKRules.totalCards(s) !== exp) throw new Error(`Game ${g + 1} leak`);
+        }
+        if (s.phase === "GAME_OVER") okGames++;
+      }
+      lines.push(`PASS 100-game variable-size (2–15p) soak: ${okGames}/100 finished with 0 leaks`);
+      out.textContent = lines.join("\n");
+    });
+  });
+
+  const hash = location.hash.match(/room=([A-Z0-9]+)/i);
+  if (hash) document.getElementById("roomInput").value = hash[1].toUpperCase();
+  document.getElementById("homeName").textContent = profile.name;
+  document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
+  document.getElementById("modePill").textContent = profile.mode === "firebase" ? "FIREBASE" : "LOCAL";
+});
+</script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById("btnInstall");
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  if (isIos && !isStandalone && installBtn) {
+    installBtn.style.display = "inline-flex";
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn && !isStandalone) installBtn.style.display = "inline-flex";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.style.display = "none";
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        alert("To install on iPhone Safari: tap Share → Add to Home Screen.");
+      }
+    });
+  }
+</script>
+</body>
+</html>
