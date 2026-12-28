@@ -756,7 +756,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function cardArtSvg(type) {
     const src = CARD_IMAGES[type];
     if (src) {
-      return `<img src="${src}" alt="${escHtml(type)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;" />`;
+      const emojiFallback = type === "CAT_POTATO" ? "🥔" : type === "CAT_TACO" ? "🌮" : type === "CAT_BEARD" ? "🧔" : type === "CAT_WATERMELON" ? "🍉" : type === "CAT_RAINBOW" ? "🌈" : type === "CAT_FERAL" ? "😼" : "🃏";
+      return `<img src="${src}" alt="${escHtml(type)}" loading="lazy" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div style=\'font-size:32px;display:grid;place-items:center;width:100%;height:100%\'>${emojiFallback}</div>');" style="width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;" />`;
     }
     return `<div style="font-size:28px;text-align:center;">🃏</div>`;
   }
@@ -1703,7 +1704,8 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("seatsGrid").innerHTML = next.players.map((p, i) => {
         const isNow = i === next.turnIndex && p.alive && next.phase !== "GAME_OVER";
         const isNext = i === nextIdx && nextIdx !== next.turnIndex && p.alive && next.phase !== "GAME_OVER";
-        const tag = isNow ? `<div class="seat-tag now">NOW</div>` : isNext ? `<div class="seat-tag next">NEXT</div>` : "";
+        const extraTurns = isNow && next.pendingTurns > 1 ? ` ${next.pendingTurns}x` : "";
+        const tag = isNow ? `<div class="seat-tag now">NOW${extraTurns}</div>` : isNext ? `<div class="seat-tag next">NEXT</div>` : "";
         return `
         <div class="seat ${isNow ? "turn" : ""} ${isNext ? "next-up" : ""} ${p.alive ? "" : "dead"}">
           <div class="seat-av">${avatarHtml(p)}</div>
@@ -1736,9 +1738,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const isMyTurn = cur?.id === profile.id && next.phase === "PLAYING";
       document.getElementById("phaseBadge").textContent = next.phase === "GAME_OVER" ? "OVER" : isMyTurn ? "YOUR TURN" : next.phase;
       const nextPlayerObj = nextIdx >= 0 ? next.players[nextIdx] : null;
+      const turnsLeftTxt = next.pendingTurns > 1 ? ` (${next.pendingTurns} turns left)` : "";
+      const lastActTxt = newLog ? ` • ${newLog}` : "";
       document.getElementById("turnText").textContent = next.phase === "GAME_OVER"
         ? `🏆 ${winner?.name || "Winner"} wins!`
-        : `NOW: ${cur?.name || "?"}${nextPlayerObj && nextPlayerObj.id !== cur?.id ? `  →  NEXT: ${nextPlayerObj.name}` : ""}`;
+        : `NOW: ${cur?.name || "?"}${turnsLeftTxt}${nextPlayerObj && nextPlayerObj.id !== cur?.id ? ` → NEXT: ${nextPlayerObj.name}` : ""}${lastActTxt}`;
 
       document.getElementById("chatBadge").textContent = String(Math.max(0, (next.chat?.length || 0) - seenChat));
       document.getElementById("handCountLabel").textContent = `Hand: ${me.hand.length}`;
@@ -1754,12 +1758,14 @@ document.addEventListener("DOMContentLoaded", () => {
           ? next.players.find(p => p.id === next.pendingAction.targetId)
           : null;
         const targetSuffix = victim ? ` → targeting ${victim.name}` : "";
+        const nCount = next.pendingAction.nopeCount || 0;
+        const yupTag = nCount > 0 && nCount % 2 === 0 ? ` (YUP! NOPE×${nCount})` : nCount > 0 ? ` (NOPE×${nCount})` : "";
         document.getElementById("nopeTitle").textContent = isCurrentlyNoped
-          ? `🚫 ${actLabel}${targetSuffix} is BLOCKED!`
-          : `⚡ ${actor?.name || "Someone"} played ${actLabel}${targetSuffix}!`;
+          ? `🚫 ${actLabel}${targetSuffix} is BLOCKED!${yupTag}`
+          : `⚡ ${actor?.name || "Someone"} played ${actLabel}${targetSuffix}!${yupTag}`;
         document.getElementById("nopeSub").textContent = isCurrentlyNoped
-          ? "Tap Cancel (NOPE) to counter and UN-BLOCK it, or Allow Now."
-          : "Tap Cancel (NOPE) to stop it, or Allow Now to continue.";
+          ? "Play NOPE to counter (YUP!) and push it through, or Allow."
+          : "Play NOPE to cancel it, or Allow to continue.";
         const isActor = next.pendingAction.actorId === profile.id;
         const canCounterNope = isActor && isCurrentlyNoped && me.alive && me.hand.some(c => c.type === "NOPE");
         const canOpponentNope = !isActor && me.alive && me.hand.some(c => c.type === "NOPE");
