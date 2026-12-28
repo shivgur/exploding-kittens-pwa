@@ -626,7 +626,7 @@
         <div class="nope-info">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
             <div class="nope-title" id="nopeTitle">Action Played!</div>
-            <span class="nope-sec" id="nopeSec">7.5s</span>
+            <span class="nope-sec" id="nopeSec">12.0s</span>
           </div>
           <div class="nope-sub" id="nopeSub">Wait or play NOPE to cancel.</div>
           <div class="nope-timer-track"><div class="nope-timer-bar" id="nopeBar" style="width:100%"></div></div>
@@ -931,7 +931,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, card], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7500 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 12000 },
         log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -952,7 +952,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, c1, c2], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7500 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 12000 },
         log: [...state.log.slice(-20), `${actor.name} played a Cat Pair.`]
       };
       EKRules.assertInvariant(state, next);
@@ -973,7 +973,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, ...picked], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7500 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 12000 },
         log: [...state.log.slice(-20), `${actor.name} played 3 Cats asking ${target?.name || "a player"} for ${CARD_META[requestedType]?.name || requestedType}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -981,7 +981,8 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     nopeAction(state, actorId) {
       if (state.phase !== "NOPE_WINDOW" || !state.pendingAction) return state;
-      if (state.pendingAction.actorId === actorId) return state;
+      const isCurrentlyNoped = state.pendingAction.nopeCount % 2 === 1;
+      if (state.pendingAction.actorId === actorId && !isCurrentlyNoped) return state;
       const p = state.players.find(x => x.id === actorId && x.alive);
       if (!p) return state;
       const idx = p.hand.findIndex(c => c.type === "NOPE");
@@ -994,7 +995,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
         pendingAction: { ...state.pendingAction, nopeCount },
-        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 5500 },
+        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 10000 },
         log: [...state.log.slice(-20), `${p.name} played NOPE!`]
       };
       EKRules.assertInvariant(state, next);
@@ -1526,7 +1527,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (s.hostId && s.hostId !== profile.id) return;
 
     if (s.phase === "NOPE_WINDOW" && s.nopeWindow) {
-      const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 7500);
+      const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 12000);
       const total = Math.max(500, s.nopeWindow.expiresAt - start);
       nopeTick = setInterval(() => {
         const bar = document.getElementById("nopeBar");
@@ -1759,8 +1760,24 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("nopeSub").textContent = isCurrentlyNoped
           ? "Tap Cancel (NOPE) to counter and UN-BLOCK it, or Allow Now."
           : "Tap Cancel (NOPE) to stop it, or Allow Now to continue.";
-        const hasNope = me.alive && next.pendingAction.actorId !== profile.id && me.hand.some(c => c.type === "NOPE");
-        document.getElementById("btnNope").style.display = hasNope ? "inline-flex" : "none";
+        const isActor = next.pendingAction.actorId === profile.id;
+        const canCounterNope = isActor && isCurrentlyNoped && me.alive && me.hand.some(c => c.type === "NOPE");
+        const canOpponentNope = !isActor && me.alive && me.hand.some(c => c.type === "NOPE");
+        const showNopeBtn = canOpponentNope || canCounterNope;
+        const showAllowBtn = !isActor && me.alive;
+
+        if (isActor && !isCurrentlyNoped) {
+          document.getElementById("nopeTitle").textContent = `⏳ Waiting for opponents...`;
+          document.getElementById("nopeSub").textContent = `You played ${actLabel}${targetSuffix}. Opponents have 12s to NOPE.`;
+        } else if (isActor && isCurrentlyNoped) {
+          document.getElementById("nopeTitle").textContent = `🚫 Your ${actLabel}${targetSuffix} was NOPED!`;
+          document.getElementById("nopeSub").textContent = canCounterNope
+            ? "Play a NOPE to counter and push your play through!"
+            : "Waiting for timer to end...";
+        }
+
+        document.getElementById("btnNope").style.display = showNopeBtn ? "inline-flex" : "none";
+        document.getElementById("btnResolve").style.display = showAllowBtn ? "inline-flex" : "none";
       }
 
       document.getElementById("btnRematch").style.display = next.phase === "GAME_OVER" ? "inline-flex" : "none";
