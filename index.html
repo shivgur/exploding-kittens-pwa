@@ -495,6 +495,199 @@
       gap: 8px; max-height: 280px; overflow-y: auto; margin: 10px 0; padding: 4px;
     }
 
+  
+    /* === v25 CRISP TURN & ACTION HUB === */
+    .seats {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      scrollbar-width: none;
+    }
+    .seats::-webkit-scrollbar { display: none; }
+    .seat {
+      flex: 0 0 auto;
+      min-width: 96px;
+      max-width: 124px;
+      background: rgba(252, 247, 238, 0.92);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 4px 7px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.72;
+      transition: all 0.18s ease;
+    }
+    .seat.turn {
+      opacity: 1;
+      background: linear-gradient(135deg, #ffe066, #ffbe0b);
+      border: 2.5px solid var(--ink);
+      transform: translateY(-2px);
+      box-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(255, 206, 41, 0.7);
+      animation: none;
+    }
+    .seat.next-up {
+      opacity: 0.95;
+      background: #e0f2fe;
+      border-color: #0284c7;
+    }
+    .seat.dead {
+      opacity: 0.35;
+      filter: grayscale(1);
+    }
+    .seat-av {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      flex-shrink: 0;
+    }
+    .seat-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-size: 0.68rem;
+      font-weight: 850;
+      line-height: 1.1;
+    }
+    .seat-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink);
+    }
+    .seat-sub {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.62rem;
+      color: #44373d;
+    }
+    .seat-dot {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 1px 5px;
+      font-size: 0.54rem;
+      font-weight: 950;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .seat-dot.now { background: var(--crimson); color: #fff; }
+    .seat-dot.next { background: #0284c7; color: #fff; }
+
+    /* Unified Turn & Action Hub (replaces cluttered ticker) */
+    .turn-hub {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #171216;
+      color: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 7px 12px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .turn-hub.is-my-turn {
+      background: linear-gradient(90deg, #1a3a28 0%, #171216 100%);
+      border-color: var(--mint);
+    }
+    .turn-hub-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .turn-who {
+      font-size: 0.9rem;
+      font-weight: 950;
+      letter-spacing: -0.01em;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .turn-hub.is-my-turn .turn-who {
+      color: #6ee7b7;
+    }
+    .turn-action-line {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #d6c8ce;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .turn-hub-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .next-chip {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.64rem;
+      font-weight: 850;
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+    .phase-chip {
+      background: var(--gold);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.64rem;
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .phase-chip.my { background: var(--mint); color: #fff; }
+    .phase-chip.nope { background: var(--crimson); color: #fff; }
+
+
+    .next-banner {
+      flex: 0 0 auto;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(224, 242, 254, 0.94);
+      color: #0c4a6e;
+      border: 2px solid #0284c7;
+      border-radius: 11px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 850;
+    }
+    .next-banner.show { display: flex; }
+    .next-banner strong { font-weight: 950; color: #0369a1; }
+    .turn-hub.is-my-turn {
+      background: linear-gradient(90deg, #14532d 0%, #171216 100%);
+      border-color: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35), 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .my-turn-tag {
+      display: none;
+      background: #22c55e;
+      color: #052e16;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.64rem;
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .turn-hub.is-my-turn .my-turn-tag { display: inline-block; }
+
   </style>
 </head>
 <body>
@@ -562,35 +755,48 @@
         </div>
       </div>
 
-      <div class="row">
-        <button type="button" class="btn primary" id="btnQuickBots" style="flex:1">⚡ Start Bot Match</button>
-        <button type="button" class="btn cyan" id="btnFocusRoom" style="flex:1">🌐 Online Room</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn primary" id="btnQuickBots" style="flex:1;min-width:160px">⚡ Start Bot Match</button>
+        <button type="button" class="btn primary" id="btnCreateRoom" style="flex:1;min-width:140px">➕ Create Room</button>
       </div>
-    </div>
 
-    <div class="card-box">
-      <div class="row">
-        <input id="roomInput" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;max-width:150px" />
-        <button type="button" class="btn primary sm" id="btnCreateRoom">Create</button>
-        <button type="button" class="btn cyan sm" id="btnJoinRoom">Join</button>
+      <div style="border-top:2px dashed rgba(23,18,22,0.16);padding-top:10px;margin-top:2px">
+        <div style="font-size:0.74rem;font-weight:900;color:var(--muted);margin-bottom:6px">JOIN AN EXISTING ROOM</div>
+        <div class="row">
+          <input id="roomInput" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;max-width:160px" />
+          <button type="button" class="btn cyan" id="btnJoinRoom">Join Room</button>
+        </div>
       </div>
-      <div id="rosterRow" class="row" style="display:none;margin-top:10px">
+
+      <div id="rosterRow" class="row" style="display:none;margin-top:4px">
         <span class="pill" id="rosterCode">ROOM: -----</span>
         <span class="pill" id="rosterCount">0 joined</span>
         <button type="button" class="btn sm ghost" id="btnCopyInvite">Copy Link</button>
         <button type="button" class="btn sm cyan" id="btnAddBot">+ Bot</button>
         <button type="button" class="btn sm ok" id="btnStartGame">Start with Joined</button>
       </div>
-      <div class="seats" id="lobbySeats" style="margin-top:10px"></div>
+      <div class="seats" id="lobbySeats"></div>
     </div>
   </section>
 
   <section class="table" id="tableView" style="display:none">
     <div class="seats" id="seatsGrid"></div>
 
-    <div class="ticker">
-      <div class="ticker-main" id="turnText">Ready</div>
-      <span class="ticker-phase" id="phaseBadge">PLAY</span>
+    <div class="turn-hub" id="turnHub">
+      <div class="turn-hub-left">
+        <div class="row" style="gap:7px;flex-wrap:nowrap">
+          <div class="turn-who" id="turnWho">Ready</div>
+          <span class="my-turn-tag" id="myTurnTag">YOUR TURN</span>
+        </div>
+        <div class="turn-action-line" id="turnAction">Waiting to start…</div>
+      </div>
+      <div class="turn-hub-right">
+        <span class="phase-chip" id="phaseBadge">PLAY</span>
+      </div>
+    </div>
+    <div class="next-banner" id="nextBanner">
+      <span>⏭️ Next up: <strong id="nextBannerName">—</strong></span>
+      <span id="nextBannerNote" style="font-size:0.65rem;opacity:0.8">Get ready</span>
     </div>
 
     <div class="stage">
@@ -1704,14 +1910,15 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("seatsGrid").innerHTML = next.players.map((p, i) => {
         const isNow = i === next.turnIndex && p.alive && next.phase !== "GAME_OVER";
         const isNext = i === nextIdx && nextIdx !== next.turnIndex && p.alive && next.phase !== "GAME_OVER";
-        const extraTurns = isNow && next.pendingTurns > 1 ? ` ${next.pendingTurns}x` : "";
-        const tag = isNow ? `<div class="seat-tag now">NOW${extraTurns}</div>` : isNext ? `<div class="seat-tag next">NEXT</div>` : "";
+        const extraTurns = isNow && next.pendingTurns > 1 ? ` ×${next.pendingTurns}` : "";
+        const dot = isNow ? `<span class="seat-dot now">NOW${extraTurns}</span>` : isNext ? `<span class="seat-dot next">NEXT</span>` : "";
+        const isMeTag = p.id === profile.id ? " (You)" : "";
         return `
         <div class="seat ${isNow ? "turn" : ""} ${isNext ? "next-up" : ""} ${p.alive ? "" : "dead"}">
           <div class="seat-av">${avatarHtml(p)}</div>
           <div class="seat-meta">
-            <div class="seat-name">${escHtml(p.name)}</div>
-            <div>${p.alive ? `🃏 ${p.hand.length}` : "💥 OUT"} ${tag}</div>
+            <div class="seat-name">${escHtml(p.name)}${isMeTag}</div>
+            <div class="seat-sub"><span>${p.alive ? `🃏 ${p.hand.length}` : "💥 OUT"}</span>${dot}</div>
           </div>
         </div>`;
       }).join("");
@@ -1736,13 +1943,48 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const winner = next.players.find(p => p.id === next.winnerId);
       const isMyTurn = cur?.id === profile.id && next.phase === "PLAYING";
-      document.getElementById("phaseBadge").textContent = next.phase === "GAME_OVER" ? "OVER" : isMyTurn ? "YOUR TURN" : next.phase;
+      const hubEl = document.getElementById("turnHub");
+      const badgeEl = document.getElementById("phaseBadge");
+      const whoEl = document.getElementById("turnWho");
+      const actEl = document.getElementById("turnAction");
+      const nextBannerEl = document.getElementById("nextBanner");
+      const nextBannerNameEl = document.getElementById("nextBannerName");
+      const nextBannerNoteEl = document.getElementById("nextBannerNote");
       const nextPlayerObj = nextIdx >= 0 ? next.players[nextIdx] : null;
-      const turnsLeftTxt = next.pendingTurns > 1 ? ` (${next.pendingTurns} turns left)` : "";
-      const lastActTxt = newLog ? ` • ${newLog}` : "";
-      document.getElementById("turnText").textContent = next.phase === "GAME_OVER"
-        ? `🏆 ${winner?.name || "Winner"} wins!`
-        : `NOW: ${cur?.name || "?"}${turnsLeftTxt}${nextPlayerObj && nextPlayerObj.id !== cur?.id ? ` → NEXT: ${nextPlayerObj.name}` : ""}${lastActTxt}`;
+
+      hubEl.classList.toggle("is-my-turn", isMyTurn);
+      badgeEl.classList.remove("my", "nope");
+
+      if (next.phase === "GAME_OVER") {
+        whoEl.textContent = `🏆 ${winner?.name || "Winner"} won the game!`;
+        actEl.textContent = newLog || "Tap Rematch to play again.";
+        badgeEl.textContent = "OVER";
+        nextBannerEl.classList.remove("show");
+      } else {
+        const turnsSuffix = next.pendingTurns > 1 ? ` · ${next.pendingTurns} turns left` : "";
+        if (isMyTurn) {
+          whoEl.textContent = `It's your turn${turnsSuffix}`;
+          badgeEl.textContent = "PLAY";
+          badgeEl.classList.add("my");
+        } else if (next.phase === "NOPE_WINDOW") {
+          whoEl.textContent = `Waiting on NOPE…`;
+          badgeEl.textContent = "NOPE?";
+          badgeEl.classList.add("nope");
+        } else {
+          whoEl.textContent = `${cur?.name || "Player"}'s turn${turnsSuffix}`;
+          badgeEl.textContent = next.phase === "PLAYING" ? "WAIT" : next.phase.replace("_", " ");
+        }
+        actEl.textContent = newLog || (isMyTurn ? "Play a card or draw from the deck." : `Watching ${cur?.name || "player"}…`);
+
+        if (nextPlayerObj && nextPlayerObj.id !== cur?.id) {
+          const nextLabel = nextPlayerObj.id === profile.id ? "You" : nextPlayerObj.name;
+          nextBannerNameEl.textContent = nextLabel;
+          nextBannerNoteEl.textContent = nextPlayerObj.isBot ? "Bot" : "Player";
+          nextBannerEl.classList.add("show");
+        } else {
+          nextBannerEl.classList.remove("show");
+        }
+      }
 
       document.getElementById("chatBadge").textContent = String(Math.max(0, (next.chat?.length || 0) - seenChat));
       document.getElementById("handCountLabel").textContent = `Hand: ${me.hand.length}`;
@@ -1767,10 +2009,12 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "Play NOPE to counter (YUP!) and push it through, or Allow."
           : "Play NOPE to cancel it, or Allow to continue.";
         const isActor = next.pendingAction.actorId === profile.id;
-        const canCounterNope = isActor && isCurrentlyNoped && me.alive && me.hand.some(c => c.type === "NOPE");
-        const canOpponentNope = !isActor && me.alive && me.hand.some(c => c.type === "NOPE");
+        const hasNopeCard = me.alive && me.hand.some(c => c.type === "NOPE");
+        const canCounterNope = isActor && isCurrentlyNoped && hasNopeCard;
+        const canOpponentNope = !isActor && hasNopeCard;
         const showNopeBtn = canOpponentNope || canCounterNope;
-        const showAllowBtn = !isActor && me.alive;
+        // Only show "Allow" BEFORE a NOPE is played (never ask to "Allow" again after a NOPE)
+        const showAllowBtn = !isActor && !isCurrentlyNoped && me.alive;
 
         if (isActor && !isCurrentlyNoped) {
           document.getElementById("nopeTitle").textContent = `⏳ Waiting for opponents...`;
@@ -1779,7 +2023,12 @@ document.addEventListener("DOMContentLoaded", () => {
           document.getElementById("nopeTitle").textContent = `🚫 Your ${actLabel}${targetSuffix} was NOPED!`;
           document.getElementById("nopeSub").textContent = canCounterNope
             ? "Play a NOPE to counter and push your play through!"
-            : "Waiting for timer to end...";
+            : "No counter-NOPE in hand — action will be discarded.";
+        } else if (!isActor && isCurrentlyNoped) {
+          document.getElementById("nopeTitle").textContent = `🚫 ${actLabel}${targetSuffix} was NOPED!`;
+          document.getElementById("nopeSub").textContent = canOpponentNope
+            ? "Play a NOPE to counter (YUP!) and re-enable it, or wait."
+            : "Action is blocked and will be discarded.";
         }
 
         document.getElementById("btnNope").style.display = showNopeBtn ? "inline-flex" : "none";
@@ -2048,8 +2297,7 @@ document.addEventListener("DOMContentLoaded", () => {
     await transport.mutate(x => EKRules.startGame(x));
   });
 
-  document.getElementById("btnFocusRoom").addEventListener("click", () => document.getElementById("roomInput").focus());
-  document.getElementById("btnCreateRoom").addEventListener("click", async () => {
+    document.getElementById("btnCreateRoom").addEventListener("click", async () => {
     try {
       profile.mode = "firebase"; saveProfile();
       useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
