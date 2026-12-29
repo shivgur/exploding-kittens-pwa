@@ -1892,6 +1892,43 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const cur = s.players[s.turnIndex];
+    const afkHuman =
+      (s.phase === "FAVOR_GIVE" && s.pendingFavor && s.players.find(p => p.id === s.pendingFavor.fromId && !p.isBot && p.alive)) ||
+      (s.phase === "PAIR_STEAL" && s.pendingSteal && s.players.find(p => p.id === s.pendingSteal.thiefId && !p.isBot && p.alive)) ||
+      (s.phase === "DEFUSE_INSERT" && s.pendingBomb && s.players.find(p => p.id === s.pendingBomb.playerId && !p.isBot && p.alive)) ||
+      (s.phase === "ALTER_FUTURE" && s.privatePeek && s.players.find(p => p.id === s.privatePeek.playerId && !p.isBot && p.alive)) ||
+      (s.phase === "PLAYING" && cur && !cur.isBot && cur.alive ? cur : null);
+    if (afkHuman && (!cur || !cur.isBot || s.phase !== "PLAYING")) {
+      botTimer = setTimeout(() => {
+        if (!state || state.version !== s.version || state.phase === "GAME_OVER" || state.phase === "LOBBY") return;
+        const pId = afkHuman.id;
+        toast(`${afkHuman.name} was idle (1m) — bot stepped in!`);
+        mutate(x => ({
+          ...x,
+          players: x.players.map(p => p.id === pId ? { ...p, autoBot: true } : p)
+        }));
+        if (state.phase === "FAVOR_GIVE" && state.pendingFavor?.fromId === pId) {
+          const fromP = state.players.find(p => p.id === pId);
+          if (fromP?.hand.length > 0) {
+            let giveIdx = fromP.hand.findIndex(c => c.type.startsWith("CAT_") && c.type !== "CAT_FERAL");
+            if (giveIdx === -1) giveIdx = 0;
+            mutate(x => EKRules.completeFavorGive(x, pId, fromP.hand[giveIdx].id));
+          }
+        } else if (state.phase === "PAIR_STEAL" && state.pendingSteal?.thiefId === pId) {
+          const victimP = state.players.find(p => p.id === state.pendingSteal.victimId);
+          if (victimP?.hand.length > 0) {
+            mutate(x => EKRules.completePairSteal(x, pId, Math.floor(Math.random() * victimP.hand.length)));
+          }
+        } else if (state.phase === "DEFUSE_INSERT" && state.pendingBomb?.playerId === pId) {
+          mutate(x => EKRules.insertBomb(x, pId, Math.floor(Math.random() * (x.drawPile.length + 1))));
+        } else if (state.phase === "ALTER_FUTURE" && state.privatePeek?.playerId === pId) {
+          mutate(x => EKRules.applyAlterFuture(x, pId, EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
+        } else if (state.phase === "PLAYING" && state.players[state.turnIndex]?.id === pId && state.drawPile.length > 0) {
+          mutate(x => EKRules.drawCard(x, pId));
+        }
+      }, 60000 + backup);
+      return;
+    }
     if (!cur || !cur.isBot || !cur.alive) return;
     const delay = Number(profile.botSpeedMs) || 1500;
     botTimer = setTimeout(() => {
@@ -1974,16 +2011,15 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("got")?.remove();
     const box = document.createElement("div");
     box.id = "got";
-    box.innerHTML = `<h2>${escHtml(title)}</h2>${renderCardHtml(card, false)}<p>${escHtml(next)}</p><button type="button" class="btn ok">OK</button>`;
+    box.innerHTML = `<h2>${escHtml(title)}</h2>${renderCardHtml(card, false)}<p>${escHtml(next)}</p>`;
     const closeGot = () => {
       clearTimeout(autoTimer);
-      box.style.transition = "opacity 0.25s, transform 0.25s";
+      box.style.transition = "opacity 0.18s, transform 0.18s";
       box.style.opacity = "0";
-      box.style.transform = "scale(0.95)";
-      setTimeout(() => box.remove(), 250);
+      box.style.transform = "scale(0.92)";
+      setTimeout(() => box.remove(), 180);
     };
-    const autoTimer = setTimeout(closeGot, 2000);
-    box.querySelector("button").addEventListener("click", closeGot);
+    const autoTimer = setTimeout(closeGot, 900);
     box.addEventListener("click", closeGot);
     document.body.appendChild(box);
   }
@@ -2127,7 +2163,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const isNow = i === next.turnIndex && p.alive && next.phase !== "GAME_OVER";
         const isNext = i === nextIdx && nextIdx !== next.turnIndex && p.alive && next.phase !== "GAME_OVER";
         const extraTurns = isNow && next.pendingTurns > 1 ? ` ×${next.pendingTurns}` : "";
-        const dot = isNow ? `<span class="seat-dot now">NOW${extraTurns}</span>` : isNext ? `<span class="seat-dot next">NEXT</span>` : "";
+        const autoTag = p.autoBot ? ` <span class="seat-dot" style="background:#64748b;color:#fff">AUTO</span>` : "";
+        const dot = (isNow ? `<span class="seat-dot now">NOW${extraTurns}</span>` : isNext ? `<span class="seat-dot next">NEXT</span>` : "") + autoTag;
         const isMeTag = p.id === profile.id ? " (You)" : "";
         return `
         <div class="seat ${isNow ? "turn" : ""} ${isNext ? "next-up" : ""} ${p.alive ? "" : "dead"}">
@@ -2876,7 +2913,27 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {}
   };
   setInterval(beat, 5000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") beat(); });
+  const resumeFromAfk = () => {
+    clearTimeout(botTimer);
+    if (!state || !profile?.id) return;
+    const meNow = state.players?.find(p => p.id === profile.id);
+    if (meNow?.autoBot) {
+      transport.mutate(x => ({
+        ...x,
+        version: x.version + 1,
+        players: x.players.map(p => p.id === profile.id ? { ...p, autoBot: false } : p)
+      }));
+      toast("Welcome back — you have control again!");
+    }
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { beat(); resumeFromAfk(); }
+  });
+  ["pointerdown", "keydown"].forEach(ev => {
+    document.addEventListener(ev, () => {
+      if (state?.players?.some(p => p.id === profile.id && p.autoBot)) resumeFromAfk();
+    }, { passive: true });
+  });
   if (!(() => { try { return sessionStorage.getItem("ekRoom"); } catch { return null; } })()) {
     const sp = document.createElement("div");
     sp.id = "splash";
