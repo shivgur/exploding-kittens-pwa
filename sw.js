@@ -1,10 +1,10 @@
-const CACHE_NAME = "ek-party-pwa-v40";
+const CACHE_NAME = "ek-party-pwa-v41";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.png",
-  "./cards/alter_future.png", "./cards/attack.png", "./cards/cat_beard.png", "./cards/cat_feral.png", "./cards/cat_potato.png", "./cards/cat_rainbow.png", "./cards/cat_taco.png", "./cards/cat_watermelon.png", "./cards/defuse.png", "./cards/draw_bottom.png", "./cards/exploding_kitten.png", "./cards/favor.png", "./cards/nope.png", "./cards/see_future.png", "./cards/shuffle.png", "./cards/skip.png"
+  "./cards/alter_future.png", "./cards/attack.png", "./cards/cat_beard.png", "./cards/cat_feral.png", "./cards/cat_potato.png", "./cards/cat_rainbow.png", "./cards/cat_taco.png", "./cards/cat_watermelon.png", "./cards/defuse.png", "./cards/draw_bottom.png", "./cards/exploding_kitten.png", "./cards/favor.png", "./cards/nope.png", "./cards/see_future.png", "./cards/shuffle.png", "./cards/skip.png", "./cards/targeted_attack.png"
 ];
 
 self.addEventListener("install", (event) => {
