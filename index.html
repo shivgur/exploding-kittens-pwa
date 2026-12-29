@@ -329,12 +329,24 @@
       100% { opacity: 0; transform: translate(-50%, -68%) scale(0.9); }
     }
     .action-banner {
-      position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%);
-      background: var(--gold); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px;
-      padding: 8px 18px; font-size: 1.2rem; font-weight: 950; text-transform: uppercase;
-      box-shadow: 0 7px 0 var(--ink), 0 12px 26px rgba(0,0,0,0.5);
-      z-index: 98; pointer-events: none; white-space: nowrap;
-      animation: actionPop 1.15s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+      position: fixed; left: 50%; top: 10px; transform: translateX(-50%);
+      background: rgba(23, 18, 22, 0.94); color: #fff;
+      border: 2.5px solid var(--gold); border-radius: 999px;
+      padding: 5px 14px; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.01em;
+      box-shadow: 0 4px 0 var(--ink), 0 8px 18px rgba(0,0,0,0.4);
+      z-index: 98; pointer-events: none;
+      max-width: min(92vw, 440px);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      animation: actionPill 1.45s ease forwards;
+    }
+    .action-banner.nope { border-color: #ff4d4d; background: rgba(46, 12, 18, 0.95); }
+    .action-banner.boom { border-color: #ff3e29; background: rgba(58, 10, 10, 0.96); }
+    .action-banner.defuse { border-color: #22c55e; background: rgba(12, 42, 24, 0.95); }
+    @keyframes actionPill {
+      0% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -6px) scale(0.97); }
     }
     .action-banner.nope { background: #dc2626; color: #fff; }
     .action-banner.boom { background: #171216; color: #ffce29; border-color: #ff422e; }
@@ -1119,12 +1131,15 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   })();
 
+  let actionBannerTimer = null;
   function showActionBanner(text, kind = "") {
+    clearTimeout(actionBannerTimer);
+    document.querySelectorAll(".action-banner").forEach(n => n.remove());
     const el = document.createElement("div");
     el.className = "action-banner" + (kind ? " " + kind : "");
     el.textContent = text;
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1180);
+    actionBannerTimer = setTimeout(() => el.remove(), 1480);
   }
   function showFloatingEmoji(value, sender) {
     const [em, line] = String(value).split("|");
@@ -1163,17 +1178,17 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     buildPartyDeck(count) {
       const nPlayers = minPlayers(count);
-      const scale = Math.max(1, Math.ceil(nPlayers / 5));
+      const scale = nPlayers >= 6 ? 2 : 1;
       const pool = [];
       const add = (type, n) => { for (let i = 0; i < n; i++) pool.push({ id: EKRules.uid(), type }); };
-      add("ATTACK", 3 * scale); add("TARGETED_ATTACK", 3 * scale); add("SKIP", 4 * scale); add("DRAW_BOTTOM", 4 * scale);
-      add("SHUFFLE", 3 * scale); add("FAVOR", 3 * scale); add("SEE_FUTURE", 4 * scale);
-      add("ALTER_FUTURE", 3 * scale); add("NOPE", 5 * scale); add("CAT_FERAL", 3 * scale);
-      for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, 4 * scale);
+      add("ATTACK", 4 * scale); add("TARGETED_ATTACK", 4 * scale); add("SKIP", 5 * scale); add("DRAW_BOTTOM", 5 * scale);
+      add("SHUFFLE", 4 * scale); add("FAVOR", 4 * scale); add("SEE_FUTURE", 5 * scale);
+      add("ALTER_FUTURE", 4 * scale); add("NOPE", 6 * scale); add("CAT_FERAL", 4 * scale);
+      for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, 5 * scale);
       const deck = EKRules.shuffle(pool);
       const hands = Array.from({ length: nPlayers }, () => [{ id: EKRules.uid(), type: "DEFUSE" }]);
       for (let r = 0; r < 7; r++) for (let p = 0; p < nPlayers; p++) hands[p].push(deck.pop());
-      const extraDefuses = Math.max(1, Math.min(2, 6 * scale - nPlayers));
+      const extraDefuses = Math.max(2 * scale, Math.min(4 * scale, 10 - nPlayers));
       for (let d = 0; d < extraDefuses; d++) deck.push({ id: EKRules.uid(), type: "DEFUSE" });
       for (let b = 0; b < nPlayers - 1; b++) deck.push({ id: EKRules.uid(), type: "EXPLODING_KITTEN" });
       return { drawPile: EKRules.shuffle(deck), hands, discard: [] };
@@ -2081,12 +2096,12 @@ document.addEventListener("DOMContentLoaded", () => {
     box.innerHTML = `<h2>${escHtml(title)}</h2>${renderCardHtml(card, false)}<p>${escHtml(next)}</p>`;
     const closeGot = () => {
       clearTimeout(autoTimer);
-      box.style.transition = "opacity 0.15s, transform 0.15s";
+      box.style.transition = "opacity 0.2s, transform 0.2s";
       box.style.opacity = "0";
-      box.style.transform = "scale(0.92)";
-      setTimeout(() => box.remove(), 150);
+      box.style.transform = "scale(0.94)";
+      setTimeout(() => box.remove(), 200);
     };
-    const autoTimer = setTimeout(closeGot, 450);
+    const autoTimer = setTimeout(closeGot, 1150);
     box.addEventListener("click", closeGot);
     document.body.appendChild(box);
   }
@@ -2118,19 +2133,25 @@ document.addEventListener("DOMContentLoaded", () => {
     if (prevPhase !== next.phase || prevTurn !== next.turnIndex) selected.clear();
 
     if (newLog !== prevLog && newLog) {
-      if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 BOOM!", "boom"); }
+      if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 Exploding Kitten!", "boom"); }
       else if (newLog.includes("NOPED ") || newLog.includes("NOPE!")) {
         const n = next.lastNope;
         if (n) {
           const who = n.noperId === profile.id ? "You" : n.noperName;
           const whose = n.actorId === profile.id ? "your" : `${n.actorName}'s`;
-          showActionBanner(`🚫 ${who} NOPED ${whose} ${n.actionLabel}!`, "nope");
+          showActionBanner(`🚫 ${who} noped ${whose} ${n.actionLabel}`, "nope");
         } else {
-          showActionBanner("🚫 NOPE!", "nope");
+          showActionBanner("🚫 Action noped", "nope");
         }
       }
-      else if (newLog.includes("defused")) showActionBanner("🧯 DEFUSED!", "defuse");
-      else if (newLog.includes("Attack")) showActionBanner("⚡ ATTACK +2!");
+      else if (newLog.includes("defused")) showActionBanner("🧯 Defused", "defuse");
+      else if (newLog.includes("Attack") && next.lastAttack) {
+        const atk = next.lastAttack;
+        const fromN = atk.fromId === profile.id ? "You" : (next.players.find(p => p.id === atk.fromId)?.name || "Someone");
+        const toN = atk.toId === profile.id ? "you" : (next.players.find(p => p.id === atk.toId)?.name || "someone");
+        const tag = atk.stacked ? `Stacked +${atk.turns}` : (atk.targeted ? "Targeted" : "Attack");
+        showActionBanner(`⚡ ${fromN} → ${toN}: ${tag} (${atk.turns} draws)`);
+      }
     }
     if (next.lastReaction && next.lastReaction.id !== lastRxId) {
       lastRxId = next.lastReaction.id;
