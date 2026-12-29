@@ -760,6 +760,24 @@ body:not(.owner) #btnDB,body:not(.owner) #btnQA,body:not(.owner) #modePill{displ
 @keyframes spBoom{0%,61%{opacity:0;transform:scale(.2)}68%,80%{opacity:1;transform:scale(1.1)}90%,100%{opacity:0;transform:scale(1.3)}}
 @keyframes spTiger{0%,62%,100%{transform:none}68%{transform:translateX(-14px) rotate(-10deg)}76%{transform:translateX(-6px) rotate(6deg)}}
 @keyframes spSpark{to{transform:scale(1.6)}}
+
+#fabs{position:absolute;right:2px;bottom:4px;display:flex;flex-direction:column;gap:8px;z-index:20}
+#fabs>button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-size:1.15rem;box-shadow:0 3px 0 var(--ink)}
+#fabs #chatBadge{font-size:.65rem}
+.stage .rx-bar{display:none;position:absolute;right:56px;bottom:4px;z-index:21;grid-template-columns:repeat(3,auto);gap:6px;padding:8px;border-radius:18px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.stage .rx-bar.open{display:grid}
+.stage .rx-btn{display:flex;flex-direction:column;align-items:center;min-width:72px;color:var(--ink)}
+.rx-btn b{font-size:1.8rem}.rx-btn small{font-size:.65rem;font-weight:800}
+.rx-float{text-align:center;font-size:6rem;animation-duration:2s!important}
+.rx-float span{display:block;font-size:1rem;font-weight:900;background:var(--panel);color:var(--ink);border-radius:99px;padding:5px 14px;white-space:nowrap}
+body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
+#cover{position:relative;width:min(70vw,260px,36dvh);aspect-ratio:1;flex:none}
+#cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:24px}
+#cover .calm{animation:cvCalm 4s infinite}#cover .bang{opacity:0;animation:cvBang 4s infinite}
+#cover i{position:absolute;left:45%;top:45%;font-style:normal;font-size:1.6rem;opacity:0;animation:cvBit 4s infinite}
+@keyframes cvCalm{0%,30%{transform:none;opacity:1}35%,45%,55%{transform:translateX(-5px) rotate(-3deg)}40%,50%{transform:translateX(5px) rotate(3deg)}58%{transform:scale(1.15);filter:brightness(2.5);opacity:1}60%,88%{opacity:0}100%{opacity:1}}
+@keyframes cvBang{0%,58%{opacity:0;transform:scale(.3)}66%{opacity:1;transform:scale(1.18)}72%,86%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes cvBit{0%,58%{opacity:0;transform:rotate(var(--a)) translateY(0)}64%{opacity:1}80%,100%{opacity:0;transform:rotate(var(--a)) translateY(-170px)}}
 </style>
 </head>
 <body>
@@ -925,12 +943,7 @@ body:not(.owner) #btnDB,body:not(.owner) #btnQA,body:not(.owner) #modePill{displ
       </div>
 
       <div class="rx-bar">
-        <button type="button" class="rx-btn" data-rx="😱">😱</button>
-        <button type="button" class="rx-btn" data-rx="🔥">🔥</button>
-        <button type="button" class="rx-btn" data-rx="🚫">🚫</button>
-        <button type="button" class="rx-btn" data-rx="😂</button>
-        <button type="button" class="rx-btn" data-rx="👀">👀</button>
-        <button type="button" class="rx-btn" data-rx="💀">💀</button>
+        <button type="button" class="rx-btn" data-rx="😹|Ha ha!"><b>😹</b><small>Ha ha!</small></button><button type="button" class="rx-btn" data-rx="🙀|Oh no!"><b>🙀</b><small>Oh no!</small></button><button type="button" class="rx-btn" data-rx="😼|Too easy"><b>😼</b><small>Too easy</small></button><button type="button" class="rx-btn" data-rx="😾|How dare you"><b>😾</b><small>How dare you</small></button><button type="button" class="rx-btn" data-rx="😿|Mercy!"><b>😿</b><small>Mercy!</small></button><button type="button" class="rx-btn" data-rx="😻|Love it"><b>😻</b><small>Love it</small></button>
       </div>
     </div>
 
@@ -1104,12 +1117,16 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1180);
   }
-  function showFloatingEmoji(em) {
+  function showFloatingEmoji(value, sender) {
+    const [em, line] = String(value).split("|");
     const el = document.createElement("div");
     el.className = "rx-float";
     el.textContent = em;
+    const cap = document.createElement("span");
+    cap.textContent = [sender, line].filter(Boolean).join(": ");
+    el.appendChild(cap);
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1100);
+    setTimeout(() => el.remove(), 2000);
   }
   function launchConfetti() {
     const colors = ["#ffce29", "#ff3e29", "#24c2f7", "#1bc45b", "#8e44ef", "#ffffff"];
@@ -1937,7 +1954,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (next.lastReaction && next.lastReaction.id !== lastRxId) {
       lastRxId = next.lastReaction.id;
-      showFloatingEmoji(next.lastReaction.emoji);
+      showFloatingEmoji(next.lastReaction.emoji, next.lastReaction.sender);
     }
 
     if (next.lastDrawn && next.lastDrawn.id !== lastDrawnId && next.lastDrawn.playerId === profile.id) {
@@ -2878,6 +2895,46 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   new MutationObserver(update).observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 })();
+</script>
+<script>
+/* Floating buttons during play: menu bar, chat and cat reactions */
+(() => {
+  const table = document.getElementById("tableView"), stage = table.querySelector(".stage");
+  const dock = document.createElement("div"); dock.id = "fabs";
+  const make = (label, name, fn) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "fab"; b.textContent = label;
+    b.setAttribute("aria-label", name); b.addEventListener("click", fn); dock.appendChild(b); return b;
+  };
+  make("☰", "Show menu bar", (e) => { e.stopPropagation(); document.body.classList.toggle("showbar"); });
+  dock.appendChild(document.getElementById("btnChat"));
+  const tray = table.querySelector(".rx-bar");
+  make("😹", "Cat reactions", () => tray.classList.toggle("open"));
+  tray.addEventListener("click", () => tray.classList.remove("open"));
+  stage.append(dock, tray);
+  const sync = () => {
+    const on = table.style.display !== "none";
+    document.body.classList.toggle("playing", on);
+    if (!on) document.body.classList.remove("showbar");
+  };
+  new MutationObserver(sync).observe(table, { attributes: true, attributeFilter: ["style"] }); sync();
+})();
+/* Cover picture: cover.gif if you add one, otherwise your own card art, otherwise the drawing */
+new MutationObserver((_, obs) => {
+  const sp = document.getElementById("splash"); if (!sp) return;
+  obs.disconnect();
+  const svg = sp.querySelector("svg"), box = document.createElement("div"); box.id = "cover";
+  const img = (src, cls) => { const i = new Image(); i.src = src; i.className = cls; i.alt = ""; return i; };
+  const gif = img("cover.gif", "gif");
+  gif.onload = () => { box.appendChild(gif); svg.replaceWith(box); };
+  gif.onerror = () => {
+    const calm = img("cards/defuse.png", "calm"), bang = img("cards/exploding_kitten.png", "bang");
+    Promise.all([calm.decode(), bang.decode()]).then(() => {
+      box.append(calm, bang);
+      for (let i = 0; i < 14; i++) { const s = document.createElement("i"); s.style.setProperty("--a", i * 26 + "deg"); s.textContent = i % 2 ? "💥" : "✨"; box.appendChild(s); }
+      svg.replaceWith(box);
+    }).catch(() => {});
+  };
+}).observe(document.body, { childList: true });
 </script>
 </body>
 </html>
