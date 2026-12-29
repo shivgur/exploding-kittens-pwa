@@ -8,7 +8,7 @@
   <link rel="apple-touch-icon" href="icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Exploding Kittens — Party PWA</title>
+  <title>Exploding Kittens</title>
   <style>
     :root {
       --bg-top: #38101c;
@@ -798,8 +798,71 @@ body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
 #got h2,#got p{margin:0}#got .ek-card{width:200px;height:290px;flex:none}#got .ek-quip{font-size:.85rem}#got .btn{width:200px;min-height:52px}
 #attackNote{position:fixed;left:12px;right:12px;top:22dvh;margin:auto;max-width:520px;z-index:130;pointer-events:none;background:#f0473a;color:#fff;border:4px solid #fff;border-radius:20px;padding:18px 14px;text-align:center;font-size:1.35rem;font-weight:950;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 </style>
-</head>
-<body>
+</h    .ek-hero-stage {
+      position: relative;
+      width: 100%;
+      height: 118px;
+      margin-bottom: 10px;
+      border-radius: 16px;
+      border: 3px solid var(--ink);
+      background: linear-gradient(135deg, #1b1220 0%, #3b121c 52%, #192638 100%);
+      box-shadow: 0 5px 0 var(--ink);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ek-hero-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ek-card-left {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: ekFanLeft 2.8s ease-in-out infinite;
+    }
+    .ek-card-right {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: ekFanRight 2.8s ease-in-out infinite;
+    }
+    .ek-cat-bob {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ekCatBob 2.2s ease-in-out infinite;
+    }
+    .ek-spark-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ekSparkPulse 1.1s ease-in-out infinite alternate;
+    }
+    .ek-aim-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ekAimPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes ekFanLeft {
+      0%, 100% { transform: rotate(-11deg) translateY(2px); }
+      50% { transform: rotate(-17deg) translateY(-3px); }
+    }
+    @keyframes ekFanRight {
+      0%, 100% { transform: rotate(11deg) translateY(2px); }
+      50% { transform: rotate(17deg) translateY(-3px); }
+    }
+    @keyframes ekCatBob {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-5px) rotate(2deg); }
+    }
+    @keyframes ekSparkPulse {
+      0% { transform: scale(0.8); opacity: 0.7; }
+      100% { transform: scale(1.35); opacity: 1; }
+    }
+    @keyframes ekAimPulse {
+      0%, 100% { transform: scale(0.94) rotate(0deg); opacity: 0.85; }
+      50% { transform: scale(1.08) rotate(12deg); opacity: 1; }
+    }
+  </style>dy>
 <div class="ember-layer" aria-hidden="true">
   <div class="ember" style="left:6%;animation-duration:5.5s;animation-delay:0s"></div>
   <div class="ember" style="left:19%;animation-duration:7.2s;animation-delay:-1.4s"></div>
@@ -814,7 +877,7 @@ body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
   <div id="errBanner"></div>
   <header class="topbar">
     <div class="brand">
-      <span>💣 EK</span>
+      <span>💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
     </div>
@@ -835,6 +898,40 @@ body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
   <section class="home" id="homeView">
     <div class="card-box hero-fill">
       <div>
+        <div class="ek-hero-stage" aria-label="Animated Exploding Kittens illustration">
+          <svg viewBox="0 0 420 118" role="img" aria-hidden="true">
+            <circle cx="54" cy="24" r="28" fill="#ffce29" opacity="0.14" />
+            <circle cx="366" cy="94" r="34" fill="#ff3e29" opacity="0.16" />
+            <g class="ek-card-left">
+              <rect x="122" y="24" width="54" height="76" rx="8" fill="#fff7e6" stroke="#171216" stroke-width="3" />
+              <text x="149" y="69" text-anchor="middle" font-size="26">⚡</text>
+            </g>
+            <g class="ek-card-right">
+              <rect x="244" y="24" width="54" height="76" rx="8" fill="#fff7e6" stroke="#171216" stroke-width="3" />
+              <text x="271" y="69" text-anchor="middle" font-size="26">🚫</text>
+            </g>
+            <g class="ek-cat-bob">
+              <rect x="178" y="16" width="64" height="88" rx="11" fill="#ffce29" stroke="#171216" stroke-width="3.5" />
+              <circle cx="210" cy="61" r="21" fill="#171216" />
+              <polygon points="193,48 197,32 206,44" fill="#171216" />
+              <polygon points="227,48 223,32 214,44" fill="#171216" />
+              <circle cx="203" cy="59" r="3.4" fill="#ffce29" />
+              <circle cx="217" cy="59" r="3.4" fill="#ffce29" />
+              <path d="M206,68 Q210,72 214,68" fill="none" stroke="#ff3e29" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M224,33 Q238,16 247,23" fill="none" stroke="#fff7e6" stroke-width="3" stroke-linecap="round" />
+              <circle class="ek-spark-pulse" cx="250" cy="21" r="7" fill="#ff3e29" />
+              <circle class="ek-spark-pulse" cx="250" cy="21" r="3.2" fill="#fff176" />
+            </g>
+            <g class="ek-aim-spin">
+              <circle cx="352" cy="58" r="20" fill="none" stroke="#ff4d4d" stroke-width="3" stroke-dasharray="6 4" />
+              <circle cx="352" cy="58" r="5" fill="#ff4d4d" />
+              <line x1="324" y1="58" x2="380" y2="58" stroke="#ff4d4d" stroke-width="2.5" />
+              <line x1="352" y1="30" x2="352" y2="86" stroke="#ff4d4d" stroke-width="2.5" />
+            </g>
+            <text x="64" y="64" text-anchor="middle" font-size="13" font-weight="900" fill="#ffce29" letter-spacing="0.06em">EXPLODING</text>
+            <text x="64" y="80" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" letter-spacing="0.06em">KITTENS</text>
+          </svg>
+        </div>
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
           <div class="row" style="flex:1;min-width:0">
             <div class="avatar-box" id="homeAvatar"></div>
