@@ -1085,6 +1085,8 @@ body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 /* Missing card image: show its emoji instead */
 document.addEventListener("error", (e) => {
@@ -1865,41 +1867,44 @@ document.addEventListener("DOMContentLoaded", () => {
         if (timer) clearTimeout(timer);
       }
     }
+    ref(code) {
+      if (!window.firebase?.database) throw new Error("Couldn't load Firebase. Check your internet and reload.");
+      const app = firebase.apps.find(x => x.name === "ek") || firebase.initializeApp({ databaseURL: this.cfg.databaseURL.replace(/\/+$/, "") }, "ek");
+      return app.database().ref("rooms/" + String(code || "").trim().toUpperCase());
+    }
+    timed(promise) {
+      let t;
+      const limit = new Promise((_, no) => { t = setTimeout(() => no(new Error("No reply from the server. Check your internet and try again.")), 12000); });
+      return Promise.race([promise, limit]).finally(() => clearTimeout(t));
+    }
     async createRoom(code, host) {
       const norm = String(code || "").trim().toUpperCase();
       const initial = EKRules.createRoom(norm, host);
+      await this.timed(this.ref(norm).set(JSON.parse(JSON.stringify(initial))));
       this.activeCode = norm;
       this.emit(initial);
-      const res = await fetch(this.url(norm), {
-        method: "PUT",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(initial)
-      });
-      if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
-      if (!res.ok) throw new Error(`Firebase write ${res.status}`);
       this.startStream(norm);
       return initial;
     }
     async commit(code, fn) {
-      for (let tries = 0; tries < 6; tries++) {
-        const read = await fetch(this.url(code), { cache: "no-store", headers: { "X-Firebase-ETag": "true" } });
-        if (!read.ok) throw new Error(`Firebase read ${read.status}: check Rules`);
-        const etag = read.headers.get("ETag");
-        const room = this.normalizeRoom(code, await read.json());
-        if (!room) throw new Error("Room not found");
-        const next = fn(room);
-        if (!next || next === room) { this.emit(room); return room; }
-        const res = await fetch(this.url(code), {
-          method: "PUT", body: JSON.stringify(next),
-          headers: etag ? { "if-match": etag } : {}
-        });
-        if (res.status === 412) continue;
-        if (!res.ok) throw new Error(`Firebase write ${res.status}`);
-        this.emit(next);
-        return next;
-      }
-      throw new Error("Table is busy, try again");
+      const norm = String(code || "").trim().toUpperCase();
+      let failure = null, found = false, seen = null;
+      const result = await this.timed(this.ref(norm).transaction(cur => {
+        failure = null;
+        if (cur === null) { found = false; return null; }
+        found = true;
+        const room = seen = this.normalizeRoom(norm, cur);
+        try {
+          const next = fn(room);
+          if (!next || next === room) return;
+          return JSON.parse(JSON.stringify(next));
+        } catch (e) { failure = e; return; }
+      }, undefined, false));
+      if (failure) throw failure;
+      if (!found) throw new Error(`Room ${norm} not found. Check the code.`);
+      const room = result.committed ? this.normalizeRoom(norm, result.snapshot.val()) : seen;
+      this.emit(room);
+      return room;
     }
     async joinRoom(code, player) {
       const norm = String(code || "").trim().toUpperCase();
@@ -1915,67 +1920,18 @@ document.addEventListener("DOMContentLoaded", () => {
     mutate(fn) {
       const code = this.state?.code || this.activeCode;
       if (!code) return Promise.resolve();
-      this.q = this.q.then(() => this.commit(code, fn)).catch(err => { toast(err.message); return this.state; });
+      this.q = Promise.resolve(this.q).then(() => this.commit(code, fn)).catch(err => { toast(err.message); return this.state; });
       return this.q;
     }
     stopStream() {
-      this.closed = true;
-      if (this.es) { try { this.es.close(); } catch {} this.es = null; }
-      clearInterval(this.pollTimer);
+      if (this.off) { this.off(); this.off = null; }
     }
     startStream(code) {
       this.stopStream();
-      this.closed = false;
-      const norm = String(code || "").trim().toUpperCase();
-      if (typeof EventSource !== "undefined") {
-        try {
-          const es = new EventSource(this.url(norm));
-          this.es = es;
-          const handleEvent = (ev) => {
-            try {
-              const payload = JSON.parse(ev.data);
-              if (!payload || payload.data === undefined) return;
-              if (payload.path === "/" && payload.data && typeof payload.data === "object") {
-                const normRoom = this.normalizeRoom(norm, payload.data);
-                if (!normRoom) return;
-                const curVer = this.state?.version || 0;
-                const nextVer = normRoom.version || 0;
-                if (!this.state || nextVer >= curVer || normRoom.players.length !== this.state.players.length || normRoom.phase !== this.state.phase) {
-                  this.emit(normRoom);
-                }
-              }
-            } catch {}
-          };
-          es.addEventListener("put", handleEvent);
-          es.addEventListener("patch", () => {
-            this.fetchRoom(norm).then(({ data }) => { if (data) this.emit(data); }).catch(() => {});
-          });
-          es.onerror = () => {
-            if (this.closed) return;
-            try { es.close(); } catch {}
-            this.es = null;
-            this.startFallbackPoll(norm);
-          };
-          return;
-        } catch {}
-      }
-      this.startFallbackPoll(norm);
-    }
-    startFallbackPoll(norm) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = setInterval(async () => {
-        try {
-          const { data } = await this.fetchRoom(norm);
-          if (!data) return;
-          const curVer = this.state?.version || 0;
-          const nextVer = data.version || 0;
-          if (!this.state || nextVer > curVer || data.players.length !== this.state.players.length || data.phase !== this.state.phase) {
-            this.emit(data);
-          }
-        } catch (err) {
-          if (String(err.message).includes("401/403")) this.stopStream();
-        }
-      }, 1500);
+      const ref = this.ref(code);
+      const onValue = snap => { const room = this.normalizeRoom(code, snap.val()); if (room) this.emit(room); };
+      ref.on("value", onValue, err => toast("Lost the room: " + err.message));
+      this.off = () => ref.off("value", onValue);
     }
   }
 
@@ -2760,11 +2716,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("btnJoinRoom").addEventListener("click", async () => {
     try {
-      const code = document.getElementById("roomInput").value.trim().toUpperCase();
+      const code = document.getElementById("roomInput").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (!code) return toast("Enter a room code");
       profile.mode = "firebase"; saveProfile();
       useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
-      await transport.joinRoom(code, mePlayer()); try { sessionStorage.setItem("ekRoom", code); history.replaceState(null, "", location.pathname); } catch {}
+      await transport.joinRoom(code, mePlayer());
+      try { sessionStorage.setItem("ekRoom", code); history.replaceState(null, "", location.pathname); } catch {}
+      toast(`Joined room ${code}`);
     } catch (e) { toast(e.message || "Join failed"); }
   });
   document.getElementById("btnAddBot").addEventListener("click", () => {
