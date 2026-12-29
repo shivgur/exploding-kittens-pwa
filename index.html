@@ -1322,7 +1322,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  const NOPE_CHAIN = false; // true = real-world rule: a Nope can itself be Noped
+  const NOPE_CHAIN = true; // true = real-world rule: a Nope can itself be Noped
   const EKRules = {
     uid: () => Math.random().toString(36).slice(2, 9),
     shuffle(arr) {
@@ -1335,17 +1335,18 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     buildPartyDeck(count) {
       const nPlayers = minPlayers(count);
-      const scale = nPlayers >= 6 ? 2 : 1;
+      const scale = nPlayers >= 7 ? 2 : (nPlayers >= 5 ? 1.5 : 1);
+      const q = (base) => Math.round(base * scale);
       const pool = [];
       const add = (type, n) => { for (let i = 0; i < n; i++) pool.push({ id: EKRules.uid(), type }); };
-      add("ATTACK", 4 * scale); add("TARGETED_ATTACK", 4 * scale); add("SKIP", 5 * scale); add("DRAW_BOTTOM", 5 * scale);
-      add("SHUFFLE", 4 * scale); add("FAVOR", 4 * scale); add("SEE_FUTURE", 5 * scale);
-      add("ALTER_FUTURE", 4 * scale); add("NOPE", 6 * scale); add("CAT_FERAL", 4 * scale);
-      for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, 5 * scale);
+      add("ATTACK", q(4)); add("TARGETED_ATTACK", q(4)); add("SKIP", q(5)); add("DRAW_BOTTOM", q(5));
+      add("SHUFFLE", q(4)); add("FAVOR", q(4)); add("SEE_FUTURE", q(5));
+      add("ALTER_FUTURE", q(4)); add("NOPE", q(6)); add("CAT_FERAL", q(4));
+      for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, q(5));
       const deck = EKRules.shuffle(pool);
       const hands = Array.from({ length: nPlayers }, () => [{ id: EKRules.uid(), type: "DEFUSE" }]);
       for (let r = 0; r < 7; r++) for (let p = 0; p < nPlayers; p++) hands[p].push(deck.pop());
-      const extraDefuses = Math.max(2 * scale, Math.min(4 * scale, 10 - nPlayers));
+      const extraDefuses = nPlayers >= 7 ? 4 : (nPlayers >= 5 ? 3 : 2);
       for (let d = 0; d < extraDefuses; d++) deck.push({ id: EKRules.uid(), type: "DEFUSE" });
       for (let b = 0; b < nPlayers - 1; b++) deck.push({ id: EKRules.uid(), type: "EXPLODING_KITTEN" });
       return { drawPile: EKRules.shuffle(deck), hands, discard: [] };
