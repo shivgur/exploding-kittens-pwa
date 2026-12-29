@@ -718,6 +718,48 @@ input,select{min-height:44px;font-size:16px}
 .ek-quip{font-size:.6rem}
 @media (max-height:700px){:root{--card-w:96px;--card-h:138px}.rx-bar{display:none}#cardHelp{min-height:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v29 declutter */
+:root{--card-w:100px;--card-h:146px}
+.app{gap:6px}
+.topbar{padding-top:4px;padding-bottom:4px}
+.next-banner.show,.my-turn-tag,.turn-hub.is-my-turn .my-turn-tag,.phase-chip{display:none}
+.turn-hub{padding-top:5px;padding-bottom:5px}
+.stage{min-height:0;gap:8px}
+.pile{width:min(31vw,128px,17dvh)}
+.pile.draw>div:nth-of-type(1){display:none}
+.pile .bomb-hero{font-size:2rem}
+.dock{padding-top:6px}
+.hud{flex-wrap:nowrap;padding:0;min-height:44px}
+#handCountLabel,#btnLobby,#btnPlay:disabled,#btnPair:disabled{display:none}
+.hud .btn.ghost{color:var(--ink)}
+#cardHelp{min-height:0;padding:4px 8px 0;font-size:.76rem}
+.rummy-hand{padding-top:20px}
+@media (max-height:800px){.rx-bar{display:none}}
+
+/* v30 phone sizes */
+#homeView .row:has(#tableSizeInput){display:grid;grid-template-columns:1fr 1fr;align-items:center}
+#homeView #tableSizeInput,#homeView #botSpeedSelect{max-width:none!important;width:100%}
+@media (min-height:740px){:root{--card-w:112px;--card-h:166px}.pile{width:min(37vw,156px,21dvh)}.pile .bomb-hero{font-size:2.6rem}}
+.not-host{display:none!important}
+.nope-card{box-shadow:0 12px 40px rgba(0,0,0,.55);top:34dvh}
+.turn-who{font-size:1.15rem}.turn-action-line{white-space:normal;font-size:.8rem}
+body:not(.owner) #btnDB,body:not(.owner) #btnQA,body:not(.owner) #modePill{display:none!important}
+
+#splash{position:fixed;inset:0;z-index:200;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 30%,#2f7f78,#1d1a33 75%);color:#fff;text-align:center}
+#splash h1{margin:0;font-size:2.3rem;color:#ffc93c;text-shadow:0 4px 0 #1d1a33}
+#splash svg{width:min(88vw,340px,42dvh);flex:none}
+#splash input{flex:none;height:52px;color:#1d1a33;font-size:18px;font-weight:800;width:min(100%,320px);border:3px solid #1d1a33;border-radius:14px;padding:8px 14px;background:#fff;text-align:center}
+#splash .avs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:340px}
+#splash .av{width:52px;height:52px;padding:0;border-radius:14px;border:3px solid transparent;overflow:hidden;background:#fff;display:grid;place-items:center}
+#splash .av.on{border-color:#ffc93c;box-shadow:0 0 0 3px #ffc93c}
+#splash .btn{width:min(100%,320px);min-height:54px}
+.sp-bomb,.sp-boom,.sp-tiger,.sp-spark{transform-box:fill-box;transform-origin:center}
+.sp-boom{opacity:0;animation:spBoom 3.6s infinite}.sp-bomb{animation:spBomb 3.6s infinite}.sp-tiger{animation:spTiger 3.6s infinite}.sp-spark{animation:spSpark .25s infinite alternate}
+@keyframes spBomb{0%,30%{transform:none}35%,45%,55%{transform:rotate(-7deg)}40%,50%,60%{transform:rotate(7deg) scale(1.08)}65%,85%{opacity:0}100%{opacity:1}}
+@keyframes spBoom{0%,61%{opacity:0;transform:scale(.2)}68%,80%{opacity:1;transform:scale(1.1)}90%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes spTiger{0%,62%,100%{transform:none}68%{transform:translateX(-14px) rotate(-10deg)}76%{transform:translateX(-6px) rotate(6deg)}}
+@keyframes spSpark{to{transform:scale(1.6)}}
 </style>
 </head>
 <body>
@@ -801,7 +843,8 @@ input,select{min-height:44px;font-size:16px}
       <div id="rosterRow" class="row" style="display:none;margin-top:4px">
         <span class="pill" id="rosterCode">ROOM: -----</span>
         <span class="pill" id="rosterCount">0 joined</span>
-        <button type="button" class="btn sm ghost" id="btnCopyInvite">Copy Link</button>
+        <button type="button" class="btn sm ghost" id="btnCopyInvite">Share invite</button>
+        <button type="button" class="btn sm ok" id="btnWhatsApp">WhatsApp</button>
         <button type="button" class="btn sm cyan" id="btnAddBot">+ Bot</button>
         <button type="button" class="btn sm ok" id="btnStartGame">Start with Joined</button>
       </div>
@@ -914,6 +957,17 @@ input,select{min-height:44px;font-size:16px}
 <div class="toast" id="toast"></div>
 
 <script>
+/* Missing card image: show its emoji instead */
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (img.tagName !== "IMG" || !img.dataset.fallback) return;
+  const d = document.createElement("div");
+  d.textContent = img.dataset.fallback;
+  d.style.cssText = "font-size:38px;display:grid;place-items:center;width:100%;height:100%";
+  img.replaceWith(d);
+}, true);
+</script>
+<script>
 window.addEventListener("error", (ev) => {
   const b = document.getElementById("errBanner");
   if (b) { b.style.display = "block"; b.textContent = "JS Error: " + (ev.message || "Unknown error"); }
@@ -994,7 +1048,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const src = CARD_IMAGES[type];
     if (src) {
       const emojiFallback = type === "CAT_POTATO" ? "🥔" : type === "CAT_TACO" ? "🌮" : type === "CAT_BEARD" ? "🧔" : type === "CAT_WATERMELON" ? "🍉" : type === "CAT_RAINBOW" ? "🌈" : type === "CAT_FERAL" ? "😼" : "🃏";
-      return `<img src="${src}" alt="${escHtml(type)}" loading="lazy" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div style=\'font-size:32px;display:grid;place-items:center;width:100%;height:100%\'>${emojiFallback}</div>');" style="width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;" />`;
+      return `<img src="${src}" alt="${escHtml(type)}" loading="lazy" data-fallback="${emojiFallback}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;" />`;
     }
     return `<div style="font-size:28px;text-align:center;">🃏</div>`;
   }
@@ -1070,6 +1124,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  const NOPE_CHAIN = false; // true = real-world rule: a Nope can itself be Noped
   const EKRules = {
     uid: () => Math.random().toString(36).slice(2, 9),
     shuffle(arr) {
@@ -1139,20 +1194,35 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     isCatPair(c1, c2) {
       if (!c1 || !c2 || c1.id === c2.id) return false;
-      const isCat = t => t.startsWith("CAT_");
-      if (!isCat(c1.type) || !isCat(c2.type)) return false;
-      if (c1.type === "CAT_FERAL" || c2.type === "CAT_FERAL") return true;
-      return c1.type === c2.type;
+      if (c1.type === c2.type) return true;
+      return c1.type.startsWith("CAT_") && c2.type.startsWith("CAT_") && (c1.type === "CAT_FERAL" || c2.type === "CAT_FERAL");
     },
     isCatTrio(cards) {
-      if (!Array.isArray(cards) || cards.length !== 3) return false;
-      const ids = new Set(cards.map(c => c?.id).filter(Boolean));
-      if (ids.size !== 3) return false;
-      const isCat = t => typeof t === "string" && t.startsWith("CAT_");
-      if (cards.some(c => !c || !isCat(c.type))) return false;
-      const nonFeral = cards.filter(c => c.type !== "CAT_FERAL").map(c => c.type);
-      if (nonFeral.length === 0) return true;
-      return nonFeral.every(t => t === nonFeral[0]);
+      if (!Array.isArray(cards) || cards.length !== 3 || cards.some(c => !c) || new Set(cards.map(c => c.id)).size !== 3) return false;
+      const others = cards.filter(c => c.type !== "CAT_FERAL");
+      if (others.length < 3 && !others.every(c => c.type.startsWith("CAT_"))) return false;
+      return others.every(c => c.type === others[0].type);
+    },
+    isFive(cards) {
+      return cards.length === 5 && cards.every(Boolean) && new Set(cards.map(c => c.type)).size === 5;
+    },
+    playFive(state, actorId, cardIds, wantId) {
+      const pIdx = state.players.findIndex(p => p.id === actorId);
+      if (state.phase !== "PLAYING" || pIdx !== state.turnIndex) return state;
+      const actor = state.players[pIdx];
+      const picked = [...new Set(cardIds)].map(id => actor.hand.find(c => c.id === id));
+      if (!EKRules.isFive(picked) || !state.discard.some(c => c.id === wantId)) return state;
+      const action = { id: EKRules.uid(), actorId, type: "FIVE", wantId, nopeCount: 0 };
+      const now = Date.now();
+      const next = {
+        ...state, version: state.version + 1, phase: "NOPE_WINDOW", privatePeek: null, pendingAction: action,
+        players: state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter(c => !cardIds.includes(c.id)) } : p),
+        discard: [...state.discard, ...picked],
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 10000 },
+        log: [...state.log.slice(-20), `${actor.name} played five different cards.`]
+      };
+      EKRules.assertInvariant(state, next);
+      return next;
     },
     playCard(state, actorId, cardId, targetId = null) {
       if (state.phase !== "PLAYING") return state;
@@ -1162,14 +1232,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const cIdx = actor.hand.findIndex(c => c.id === cardId);
       if (cIdx === -1) return state;
       const card = actor.hand[cIdx];
-      if (["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(card.type)) return state;
+      if (["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(card.type) || card.type.startsWith("CAT_")) return state;
       const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter((_, k) => k !== cIdx) } : p);
       const action = { id: EKRules.uid(), actorId, type: card.type, targetId, nopeCount: 0 };
       const now = Date.now();
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, card], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7000 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 10000 },
         log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -1190,8 +1260,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, c1, c2], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7000 },
-        log: [...state.log.slice(-20), `${actor.name} played a Cat Pair.`]
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 10000 },
+        log: [...state.log.slice(-20), `${actor.name} played a pair.`]
       };
       EKRules.assertInvariant(state, next);
       return next;
@@ -1211,7 +1281,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, ...picked], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7000 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 10000 },
         log: [...state.log.slice(-20), `${actor.name} played 3 Cats asking ${target?.name || "a player"} for ${CARD_META[requestedType]?.name || requestedType}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -1234,11 +1304,20 @@ document.addEventListener("DOMContentLoaded", () => {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
         pendingAction: { ...state.pendingAction, nopeCount, lastNoper: actorId },
-        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 7000 },
+        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 10000 },
         log: [...state.log.slice(-20), `${p.name} played NOPE!`]
       };
       EKRules.assertInvariant(state, next);
-      return next;
+      return NOPE_CHAIN ? next : EKRules.resolvePendingAction(next);
+    },
+    waitingOn(state) {
+      const a = state.pendingAction;
+      return a ? state.players.filter(p => p.alive && !p.isBot && p.id !== a.actorId && !(a.allowed || []).includes(p.id)) : [];
+    },
+    allowAction(state, id) {
+      if (state.phase !== "NOPE_WINDOW" || !EKRules.waitingOn(state).some(p => p.id === id)) return state;
+      const a = state.pendingAction;
+      return { ...state, version: state.version + 1, pendingAction: { ...a, allowed: [...(a.allowed || []), id] } };
     },
     resolvePendingAction(state) {
       const act = state.pendingAction;
@@ -1250,7 +1329,14 @@ document.addEventListener("DOMContentLoaded", () => {
         EKRules.assertInvariant(state, next);
         return next;
       }
-      if (act.type === "SKIP") {
+      if (act.type === "FIVE") {
+        const got = next.discard.find(c => c.id === act.wantId);
+        if (got) {
+          next.discard = next.discard.filter(c => c !== got);
+          next.players = next.players.map(p => p.id === act.actorId ? { ...p, hand: [...p.hand, got] } : p);
+          next.log = [...next.log.slice(-20), "A card was taken back from the discard pile."];
+        }
+      } else if (act.type === "SKIP") {
         const rem = next.pendingTurns - 1;
         if (rem > 0) next.pendingTurns = rem;
         else { next.turnIndex = EKRules.nextAlive(next.players, actorIdx); next.pendingTurns = 1; next.underAttack = false; }
@@ -1746,7 +1832,12 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(botTimer);
     clearInterval(nopeTick);
     if (!s || s.phase === "LOBBY" || s.phase === "GAME_OVER") return;
-    if (s.hostId && s.hostId !== profile.id) return;
+    const others = s.players.filter(p => !p.isBot && p.id !== s.hostId);
+    const rank = others.findIndex(p => p.id === profile.id);
+    const isHost = !s.hostId || s.hostId === profile.id;
+    if (!isHost && rank < 0) return;
+    const backup = isHost ? 0 : 5000 * (rank + 1);
+    const mutate = fn => transport.mutate(x => x.version === s.version ? fn(x) : x);
 
     if (s.phase === "NOPE_WINDOW" && s.nopeWindow) {
       const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 12000);
@@ -1766,9 +1857,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const act = state.pendingAction, noped = act.nopeCount % 2 === 1;
         const noper = state.players.find(p => p.isBot && p.alive && p.id !== act.lastNoper && p.hand.some(c => c.type === "NOPE")
           && (noped ? p.id === act.actorId : p.id !== act.actorId && (p.id === act.targetId || p.botStyle === "chaos-nope")));
-        if (noper && Math.random() < (noper.botStyle === "chaos-nope" ? 0.5 : 0.35)) transport.mutate(x => EKRules.nopeAction(x, noper.id));
-        else transport.mutate(x => EKRules.resolvePendingAction(x));
-      }, Math.max(120, s.nopeWindow.expiresAt - Date.now()));
+        if (noper && Math.random() < (noper.botStyle === "chaos-nope" ? 0.5 : 0.35)) mutate(x => EKRules.nopeAction(x, noper.id));
+        else mutate(x => EKRules.resolvePendingAction(x));
+      }, (EKRules.waitingOn(s).length ? Math.max(120, s.nopeWindow.expiresAt - Date.now()) : 900) + backup);
       return;
     }
 
@@ -1782,31 +1873,56 @@ document.addEventListener("DOMContentLoaded", () => {
         if (fromP?.isBot && fromP.hand.length > 0) {
           let giveIdx = fromP.hand.findIndex(c => c.type.startsWith("CAT_") && c.type !== "CAT_FERAL");
           if (giveIdx === -1) giveIdx = 0;
-          transport.mutate(x => EKRules.completeFavorGive(x, fromP.id, fromP.hand[giveIdx].id));
+          mutate(x => EKRules.completeFavorGive(x, fromP.id, fromP.hand[giveIdx].id));
         }
       } else if (state.phase === "PAIR_STEAL" && state.pendingSteal) {
         const thiefP = state.players.find(p => p.id === state.pendingSteal.thiefId);
         const victimP = state.players.find(p => p.id === state.pendingSteal.victimId);
         if (thiefP?.isBot && victimP && victimP.hand.length > 0) {
-          transport.mutate(x => EKRules.completePairSteal(x, thiefP.id, Math.floor(Math.random() * victimP.hand.length)));
+          mutate(x => EKRules.completePairSteal(x, thiefP.id, Math.floor(Math.random() * victimP.hand.length)));
         }
       } else if (state.phase === "DEFUSE_INSERT" && state.pendingBomb?.playerId === cur.id) {
-        transport.mutate(x => EKRules.insertBomb(x, cur.id, Math.floor(Math.random() * (x.drawPile.length + 1))));
+        mutate(x => EKRules.insertBomb(x, cur.id, Math.floor(Math.random() * (x.drawPile.length + 1))));
       } else if (state.phase === "ALTER_FUTURE" && state.privatePeek?.playerId === cur.id) {
-        transport.mutate(x => EKRules.applyAlterFuture(x, cur.id, EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
+        mutate(x => EKRules.applyAlterFuture(x, cur.id, EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
       } else if (state.phase === "PLAYING") {
         const risk = state.drawPile.length ? EKRules.aliveCount(state.players) / state.drawPile.length : 0;
         const def = cur.hand.find(c => ["SKIP","ATTACK","DRAW_BOTTOM"].includes(c.type));
         if (cur.botStyle !== "hoarder" && risk > 0.35 && def && Math.random() < 0.45) {
-          transport.mutate(x => EKRules.playCard(x, cur.id, def.id));
+          mutate(x => EKRules.playCard(x, cur.id, def.id));
         } else if (state.drawPile.length > 0) {
-          transport.mutate(x => EKRules.drawCard(x, cur.id));
+          mutate(x => EKRules.drawCard(x, cur.id));
         }
       }
-    }, delay);
+    }, delay + backup);
   }
 
+  let lastTurnKey = "";
+  function showNow(s) {
+    if (!s || s.phase === "LOBBY" || s.phase === "GAME_OVER") return;
+    const name = id => id === profile.id ? "You" : s.players.find(p => p.id === id)?.name || "Player";
+    const cur = s.players[s.turnIndex], mine = cur?.id === profile.id, me = s.players.find(p => p.id === profile.id);
+    let who = mine ? "👉 YOUR TURN" : `${cur?.name} is playing`;
+    let need = mine ? "Play cards if you like, then tap DRAW to end your turn." : "Wait for them to play or draw.";
+    if (s.pendingTurns > 1) who += ` (${s.pendingTurns} turns)`;
+    if (s.phase === "NOPE_WINDOW") {
+      const a = s.pendingAction, waiting = EKRules.waitingOn(s), iWait = waiting.some(p => p.id === profile.id);
+      need = iWait ? "Your answer: Allow or Nope?" : waiting.length ? `Waiting for ${waiting.map(p => p.name).join(", ")}` : "Everyone allowed. Resolving…";
+      document.getElementById("nopeSub").textContent = `${name(a.actorId)} played a card. ${need}`;
+      document.getElementById("btnResolve").style.display = iWait ? "" : "none";
+      document.getElementById("btnNope").style.display = iWait && me?.hand.some(c => c.type === "NOPE") ? "" : "none";
+    } else if (s.phase === "FAVOR_GIVE") need = `${name(s.pendingFavor?.fromId)}: choose a card to give.`;
+    else if (s.phase === "PAIR_STEAL") need = `${name(s.pendingSteal?.thiefId)}: pick a hidden card.`;
+    else if (s.phase === "DEFUSE_INSERT") need = `${name(s.pendingBomb?.playerId)}: hide the bomb in the deck.`;
+    else if (s.phase === "ALTER_FUTURE") need = `${name(s.privatePeek?.playerId)}: reorder the top cards.`;
+    document.getElementById("turnWho").textContent = who;
+    document.getElementById("turnAction").textContent = need + (s.log?.length ? "  Last: " + s.log[s.log.length - 1] : "");
+    const key = mine ? "me" + s.turnIndex : "";
+    if (key && key !== lastTurnKey) vibrate(200);
+    lastTurnKey = key;
+  }
   function render(next) {
+    setTimeout(() => showNow(next), 0);
     const prevPhase = state?.phase, prevTurn = state?.turnIndex;
     const prevLog = state?.log?.[state.log.length - 1] || "";
     const newLog = next.log?.[next.log.length - 1] || "";
@@ -1909,6 +2025,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("rosterCount").textContent = `${next.players.length} joined`;
     const isHost = !next.hostId || next.hostId === profile.id;
     document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS || !isHost;
+    for (const id of ["btnAddBot", "btnStartGame", "btnRematch"]) document.getElementById(id).classList.toggle("not-host", !isHost);
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
       `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
     ).join("");
@@ -2008,7 +2125,7 @@ document.addEventListener("DOMContentLoaded", () => {
       nopeCard.style.display = isNope ? "flex" : "none";
       if (isNope) {
         const actor = next.players.find(p => p.id === next.pendingAction.actorId);
-        const actLabel = next.pendingAction.type === "CAT_TRIO" ? `3 Cats (for ${CARD_META[next.pendingAction.requestedType]?.name || "a card"})` : next.pendingAction.type === "CAT_PAIR" ? "a Cat Pair" : (CARD_META[next.pendingAction.type]?.name || next.pendingAction.type);
+        const actLabel = next.pendingAction.type === "FIVE" ? "5 different cards" : next.pendingAction.type === "CAT_TRIO" ? `3 Cats (for ${CARD_META[next.pendingAction.requestedType]?.name || "a card"})` : next.pendingAction.type === "CAT_PAIR" ? "a Cat Pair" : (CARD_META[next.pendingAction.type]?.name || next.pendingAction.type);
         const isCurrentlyNoped = next.pendingAction.nopeCount % 2 === 1;
         const victim = next.pendingAction.targetId
           ? next.players.find(p => p.id === next.pendingAction.targetId)
@@ -2075,14 +2192,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const ids = [...selected];
       const single = ids.length === 1 ? me.hand.find(c => c.id === ids[0]) : null;
-      document.getElementById("btnPlay").disabled = !(isMyTurn && single && !["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(single.type));
+      document.getElementById("btnPlay").disabled = !(isMyTurn && single && !["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(single.type) && !single.type.startsWith("CAT_"));
       const pair = ids.length === 2 ? [me.hand.find(c => c.id === ids[0]), me.hand.find(c => c.id === ids[1])] : [];
       const trio = ids.length === 3 ? ids.map(id => me.hand.find(c => c.id === id)) : [];
       const canPair = isMyTurn && EKRules.isCatPair(pair[0], pair[1]);
       const canTrio = isMyTurn && EKRules.isCatTrio(trio);
       const pairBtn = document.getElementById("btnPair");
-      pairBtn.disabled = !(canPair || canTrio);
-      pairBtn.textContent = canTrio ? "Play Trio (3)" : canPair ? "Play Pair (2)" : "Pair / Trio";
+      const canFive = isMyTurn && state.discard.length > 0 && EKRules.isFive(ids.map(id => me.hand.find(c => c.id === id)));
+      pairBtn.disabled = !(canPair || canTrio || canFive);
+      pairBtn.textContent = canFive ? "Play 5 different" : canTrio ? "Play Trio (3)" : canPair ? "Play Pair (2)" : "Pair / Trio";
       const hintEl = document.getElementById("pairHint");
       if (hintEl) {
         if (canTrio) hintEl.textContent = "✅ Trio ready! Pick a player & ask for a specific card.";
@@ -2277,8 +2395,10 @@ document.addEventListener("DOMContentLoaded", () => {
     driveHost(next);
   }
 
-  function mePlayer() { return { id: profile.id, name: profile.name, dpId: profile.dpId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
-  function useTransport(t) { transport = t; transport.subscribe(render); }
+  const ADMIN_PIN = "2468"; // change this: whoever enters it gets admin priority
+  const isOwner = () => { try { return localStorage.getItem("ekAdmin") === ADMIN_PIN; } catch { return false; } };
+  function mePlayer() { return { admin: isOwner(), id: profile.id, name: profile.name, dpId: profile.dpId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
+  function useTransport(t) { transport?.stopStream?.(); transport = t; transport.subscribe(render); }
 
   document.getElementById("botSpeedSelect").addEventListener("change", e => {
     profile.botSpeedMs = Number(e.target.value) || 1500;
@@ -2316,7 +2436,7 @@ document.addEventListener("DOMContentLoaded", () => {
       profile.mode = "firebase"; saveProfile();
       useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
       const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "MEOWS";
-      await transport.createRoom(code, mePlayer()); try { history.replaceState(null, "", "#room=" + code); } catch {}
+      await transport.createRoom(code, mePlayer()); try { sessionStorage.setItem("ekRoom", code); history.replaceState(null, "", location.pathname); } catch {}
       toast(`Room ${code} created — share code with friends`);
     } catch (e) { toast(e.message || "Create failed"); }
   });
@@ -2326,7 +2446,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!code) return toast("Enter a room code");
       profile.mode = "firebase"; saveProfile();
       useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
-      await transport.joinRoom(code, mePlayer()); try { history.replaceState(null, "", "#room=" + code); } catch {}
+      await transport.joinRoom(code, mePlayer()); try { sessionStorage.setItem("ekRoom", code); history.replaceState(null, "", location.pathname); } catch {}
     } catch (e) { toast(e.message || "Join failed"); }
   });
   document.getElementById("btnAddBot").addEventListener("click", () => {
@@ -2348,11 +2468,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("btnRematch").addEventListener("click", () => transport.mutate(x => EKRules.startGame(x)));
   document.getElementById("btnLobby").addEventListener("click", () => { if (state) render({ ...state, phase: "LOBBY" }); });
+  const appUrl = () => PUBLIC_APP_URL || (location.protocol === "file:" ? "https://shivgur.github.io/exploding-Kittens/" : location.origin + location.pathname);
+  const inviteText = () => `Join my game! Room code: ${state.code}\nOpen the game, type the code and tap Join Room.`;
   document.getElementById("btnCopyInvite").addEventListener("click", async () => {
     if (!state) return;
-    const baseUrl = PUBLIC_APP_URL || (location.protocol === "file:" ? "https://shivgur.github.io/exploding-Kittens/" : (location.origin + location.pathname));
-    const url = `${baseUrl}#room=${encodeURIComponent(state.code)}`;
-    try { await navigator.clipboard.writeText(url); toast("Invite copied"); } catch { toast(url); }
+    try {
+      if (navigator.share) await navigator.share({ text: inviteText(), url: appUrl() });
+      else { await navigator.clipboard.writeText(`${inviteText()}\n${appUrl()}`); toast("Invite copied"); }
+    } catch (e) { if (e.name !== "AbortError") toast(`Room code: ${state.code}`); }
+  });
+  document.getElementById("btnWhatsApp").addEventListener("click", () => {
+    if (state) window.open("https://wa.me/?text=" + encodeURIComponent(`${inviteText()}\n${appUrl()}`), "_blank");
   });
   document.getElementById("drawBtn").addEventListener("click", () => { AudioFX.draw(); transport.mutate(x => EKRules.drawCard(x, profile.id)); });
   document.getElementById("btnPlay").addEventListener("click", () => {
@@ -2402,7 +2528,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnPair").addEventListener("click", () => {
     const ids = [...selected];
-    if (ids.length === 2) {
+    if (ids.length === 5) {
+      const byType = [...new Map(state.discard.map(c => [c.type, c])).values()];
+      openSheet(`<h3>Take a card from the discard pile</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${byType.map(c => `<button type="button" class="btn" data-want="${c.id}">${escHtml(CARD_META[c.type]?.name || c.type)}</button>`).join("")}</div>`);
+      document.querySelectorAll("[data-want]").forEach(b => b.addEventListener("click", () => {
+        closeSheet(); selected.clear();
+        transport.mutate(x => EKRules.playFive(x, profile.id, ids, b.dataset.want));
+      }));
+    } else if (ids.length === 2) {
       pendingPairIds = ids;
       pendingTrioIds = null;
       pendingFavorIds = null;
@@ -2420,7 +2553,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("targetBar").classList.remove("show");
   });
   document.getElementById("btnNope").addEventListener("click", () => { AudioFX.nope(); transport.mutate(x => EKRules.nopeAction(x, profile.id)); });
-  document.getElementById("btnResolve").addEventListener("click", () => transport.mutate(x => EKRules.resolvePendingAction(x)));
+  document.getElementById("btnResolve").addEventListener("click", () => transport.mutate(x => EKRules.allowAction(x, profile.id)));
   
   const topMenuBtn = document.getElementById("btnMenuToggle");
   const topMenuDrop = document.getElementById("topMenuDropdown");
@@ -2612,7 +2745,71 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const hash = location.hash.match(/room=([A-Z0-9]+)/i);
+  const showOwnerTools = () => document.body.classList.toggle("owner", isOwner());
+  let taps = 0, tapTimer;
+  document.querySelector(".brand").addEventListener("click", () => {
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { taps = 0; }, 1500);
+    if (++taps < 5) return;
+    taps = 0;
+    const pin = prompt("Admin PIN");
+    if (pin !== ADMIN_PIN) return pin === null ? undefined : toast("Wrong PIN");
+    try { localStorage.setItem("ekAdmin", pin); } catch {}
+    showOwnerTools(); beat(); toast("Admin unlocked");
+  });
+  showOwnerTools();
+  const beat = async () => {
+    const code = transport?.activeCode;
+    if (profile.mode !== "firebase" || !code || !transport.url || document.visibilityState !== "visible") return;
+    try {
+      const res = await fetch(transport.url(code).replace(".json", `/seen/${profile.id}.json`), { method: "PUT", body: '{".sv":"timestamp"}' });
+      if (!res.ok) return;
+      const now = await res.json();
+      const { data: r } = await transport.fetchRoom(code);
+      if (!r || r.hostId === profile.id || !r.players.some(p => p.id === profile.id)) return;
+      const online = p => !p.isBot && now - (r.seen?.[p.id] || 0) < 45000;
+      const host = r.players.find(p => p.id === r.hostId);
+      const takeBack = isOwner() && !host?.admin;
+      const hostGone = r.seen?.[r.hostId] && now - r.seen[r.hostId] > 45000;
+      const nextUp = r.players.find(p => p.admin && online(p)) || r.players.find(online);
+      if (!takeBack && !(hostGone && nextUp?.id === profile.id)) return;
+      await transport.mutate(x => x.hostId !== r.hostId ? x : {
+        ...x, version: x.version + 1, hostId: profile.id,
+        players: x.players.map(p => p.id === profile.id ? { ...p, admin: isOwner() } : p),
+        log: [...x.log.slice(-20), `👑 ${profile.name} is now the admin.`]
+      });
+    } catch {}
+  };
+  setInterval(beat, 5000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") beat(); });
+  if (!(() => { try { return sessionStorage.getItem("ekRoom"); } catch { return null; } })()) {
+    const sp = document.createElement("div");
+    sp.id = "splash";
+    sp.innerHTML = `<h1>Cat Chaos</h1><svg viewBox="0 0 260 170" role="img" aria-label="A cat watches a ticking bomb go off in a puff of confetti">
+<g class="sp-tiger" stroke="#1d1a33" stroke-width="4" stroke-linejoin="round">
+<path fill="#c9c6da" d="M30 90L28 34l34 24q15-5 30 0l34-24-2 56q10 58-47 58T30 90z"/><path fill="#ff8fc7" d="M37 52l1 21 13-11zM117 52l-1 21-13-11z"/>
+<circle cx="57" cy="92" r="11" fill="#fff"/><circle cx="97" cy="92" r="11" fill="#fff"/><circle cx="62" cy="93" r="4"/><circle cx="102" cy="93" r="4"/>
+<path fill="#ff8fc7" d="M71 108h12l-6 7z"/><path fill="none" d="M64 120q7 8 13-3q6 11 13 3M45 112l-32-5M45 121l-30 7M109 112l32-5M109 121l30 7"/></g>
+<g class="sp-bomb" stroke="#1d1a33" stroke-width="4"><path fill="none" d="M200 80q0-30 28-32"/><circle cx="194" cy="113" r="36" fill="#6b5bd2"/><rect x="186" y="71" width="24" height="14" rx="3" fill="#ffc93c"/>
+<circle class="sp-spark" cx="231" cy="47" r="10" fill="#ffc93c"/></g>
+<g class="sp-boom" stroke="#1d1a33" stroke-width="4"><path fill="#ffc93c" d="M194 52l15 34 37-12-22 32 30 24-38 3 4 38-26-28-28 27 6-38-38-5 32-22-20-32 34 12z"/>
+<circle cx="150" cy="40" r="7" fill="#f0473a"/><circle cx="240" cy="48" r="6" fill="#4ddb8b"/><circle cx="238" cy="157" r="8" fill="#6fd3ff"/></g></svg><input id="splashName" maxlength="18" aria-label="Your name" placeholder="Your name" value="${escHtml(profile.name)}"><div class="avs">${EMOJI_DPS.map(d => `<button type="button" class="av ${d.id === profile.dpId ? "on" : ""}" data-av="${d.id}" aria-label="Avatar">${emojiDpHtml(d.id)}</button>`).join("")}</div><button type="button" class="btn primary" id="splashGo">Enter the game</button>`;
+    document.body.appendChild(sp);
+    sp.querySelectorAll("[data-av]").forEach(b => b.addEventListener("click", () => {
+      profile.dpId = b.dataset.av; profile.photo = "";
+      sp.querySelectorAll("[data-av]").forEach(x => x.classList.toggle("on", x === b));
+    }));
+    sp.querySelector("#splashGo").addEventListener("click", () => {
+      profile.name = sp.querySelector("#splashName").value.trim() || profile.name;
+      saveProfile();
+      document.getElementById("homeName").textContent = profile.name;
+      document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
+      if (state) transport.mutate(x => ({ ...x, version: x.version + 1, players: x.players.map(p => p.id === profile.id ? { ...p, name: profile.name, dpId: profile.dpId, photo: profile.photo } : p) }));
+      sp.remove();
+    });
+  }
+  const saved = (() => { try { return sessionStorage.getItem("ekRoom"); } catch { return null; } })();
+  const hash = location.hash.match(/room=([A-Z0-9]+)/i) || (saved ? [saved, saved] : null);
   if (hash) {
     const code = hash[1].toUpperCase();
     document.getElementById("roomInput").value = code;
@@ -2671,7 +2868,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const rules = [[/attack/i,"End your turn without drawing. The next player takes two turns."],[/skip/i,"End one turn without drawing."],
     [/bottom/i,"Draw from the bottom of the deck instead of the top."],[/shuffle/i,"Shuffle the draw pile."],[/favor/i,"Pick a player. They choose a card to give you."],
     [/alter/i,"Look at the top three cards and put them in any order."],[/future/i,"Peek at the top three cards."],[/nope/i,"Cancels another action. Use it while the timer runs."],
-    [/defuse/i,"Used automatically when you draw a bomb."],[/cat/i,"Match two to steal a random card, or three to ask for a card by name."]];
+    [/defuse/i,"Used automatically when you draw a bomb."],[/./,"Match two to steal a random card, or three to ask for a card by name."]];
   const update = () => {
     const picked = [...row.querySelectorAll(".ek-card.sel")];
     const name = picked.length ? (picked[0].querySelector(".ek-title") || picked[0]).textContent.trim() : "";
