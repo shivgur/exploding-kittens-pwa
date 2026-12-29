@@ -1327,12 +1327,26 @@ document.addEventListener("DOMContentLoaded", () => {
       const players = state.players.map(x => x.id === actorId ? { ...x, hand: x.hand.filter((_, k) => k !== idx) } : x);
       const nopeCount = state.pendingAction.nopeCount + 1;
       const now = Date.now();
+      const act = state.pendingAction;
+      const actOwner = state.players.find(x => x.id === act.actorId);
+      const actLabel = act.type === "FIVE" ? "5 different cards"
+        : act.type === "CAT_TRIO" ? `3 Cats (${CARD_META[act.requestedType]?.name || "a card"})`
+        : act.type === "CAT_PAIR" ? "a Cat Pair"
+        : (CARD_META[act.type]?.name || act.type);
       const next = {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
-        pendingAction: { ...state.pendingAction, nopeCount, lastNoper: actorId },
-        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 10000 },
-        log: [...state.log.slice(-20), `${p.name} played NOPE!`]
+        pendingAction: { ...act, nopeCount, lastNoper: actorId, lastNoperName: p.name },
+        nopeWindow: { actionId: act.id, startedAt: now, expiresAt: now + 10000 },
+        lastNope: {
+          id: EKRules.uid(),
+          noperId: actorId,
+          noperName: p.name,
+          actorId: act.actorId,
+          actorName: actOwner?.name || "Player",
+          actionLabel: actLabel
+        },
+        log: [...state.log.slice(-20), `🚫 ${p.name} NOPED ${actOwner?.name || "Player"}'s ${actLabel}!`]
       };
       EKRules.assertInvariant(state, next);
       return NOPE_CHAIN ? next : EKRules.resolvePendingAction(next);
@@ -1352,7 +1366,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const actorIdx = state.players.findIndex(p => p.id === act.actorId);
       let next = { ...state, version: state.version + 1, pendingAction: null, nopeWindow: null, phase: "PLAYING" };
       if (act.nopeCount % 2 === 1) {
-        next.log = [...next.log.slice(-20), "Action was blocked by NOPE!"];
+        const noperName = act.lastNoperName || next.players.find(x => x.id === act.lastNoper)?.name || "Someone";
+        const ownerName = next.players.find(x => x.id === act.actorId)?.name || "Player";
+        const actLabel = act.type === "FIVE" ? "5 different cards"
+          : act.type === "CAT_TRIO" ? `3 Cats (${CARD_META[act.requestedType]?.name || "a card"})`
+          : act.type === "CAT_PAIR" ? "a Cat Pair"
+          : (CARD_META[act.type]?.name || act.type);
+        next.log = [...next.log.slice(-20), `🚫 ${noperName} NOPED ${ownerName}'s ${actLabel}!`];
         EKRules.assertInvariant(state, next);
         return next;
       }
@@ -2014,12 +2034,12 @@ document.addEventListener("DOMContentLoaded", () => {
     box.innerHTML = `<h2>${escHtml(title)}</h2>${renderCardHtml(card, false)}<p>${escHtml(next)}</p>`;
     const closeGot = () => {
       clearTimeout(autoTimer);
-      box.style.transition = "opacity 0.18s, transform 0.18s";
+      box.style.transition = "opacity 0.15s, transform 0.15s";
       box.style.opacity = "0";
       box.style.transform = "scale(0.92)";
-      setTimeout(() => box.remove(), 180);
+      setTimeout(() => box.remove(), 150);
     };
-    const autoTimer = setTimeout(closeGot, 900);
+    const autoTimer = setTimeout(closeGot, 450);
     box.addEventListener("click", closeGot);
     document.body.appendChild(box);
   }
@@ -2052,7 +2072,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (newLog !== prevLog && newLog) {
       if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 BOOM!", "boom"); }
-      else if (newLog.includes("NOPE!")) showActionBanner("🚫 NOPE!", "nope");
+      else if (newLog.includes("NOPED ") || newLog.includes("NOPE!")) {
+        const n = next.lastNope;
+        if (n) {
+          const who = n.noperId === profile.id ? "You" : n.noperName;
+          const whose = n.actorId === profile.id ? "your" : `${n.actorName}'s`;
+          showActionBanner(`🚫 ${who} NOPED ${whose} ${n.actionLabel}!`, "nope");
+        } else {
+          showActionBanner("🚫 NOPE!", "nope");
+        }
+      }
       else if (newLog.includes("defused")) showActionBanner("🧯 DEFUSED!", "defuse");
       else if (newLog.includes("Attack")) showActionBanner("⚡ ATTACK +2!");
     }
