@@ -945,6 +945,88 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
     @media (prefers-reduced-motion: reduce) {
       .ek-luxury-hero__art, .ek-luxury-hero__sheen { animation: none; transform: none; }
     }
+  
+    /* === v61: Easy Chat Access, Wiggle-Off Reactions, Rematch Poll === */
+    .ek-chat-fab {
+      position: fixed;
+      right: 12px;
+      bottom: calc(env(safe-area-inset-bottom) + 196px);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
+      background: rgba(16, 13, 10, 0.92);
+      color: #f9e8b8;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+    .ek-chat-fab.show { display: inline-flex; }
+    .ek-chat-fab .fab-badge {
+      background: #d4af37;
+      color: #14100d;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      font-weight: 900;
+    }
+    .sheet.chat-sheet {
+      margin-left: auto;
+      width: min(380px, 94vw);
+      max-height: 92dvh;
+      border-radius: 20px;
+      background: #14100d;
+      color: #f7f1e3;
+      border-color: rgba(212, 175, 55, 0.45);
+    }
+    .sheet.chat-sheet .chat-msg {
+      background: rgba(255, 255, 255, 0.06);
+      color: #f7f1e3;
+      border-color: rgba(212, 175, 55, 0.25);
+    }
+    @keyframes ekWiggleOff {
+      0%   { opacity: 0; transform: translate(-50%, 14px) scale(0.55) rotate(0deg); }
+      14%  { opacity: 1; transform: translate(-50%, -8px) scale(1.16) rotate(-15deg); }
+      28%  { transform: translate(calc(-50% + 18px), -26px) scale(1.08) rotate(16deg); }
+      44%  { transform: translate(calc(-50% - 20px), -48px) scale(1.05) rotate(-14deg); }
+      60%  { transform: translate(calc(-50% + 16px), -74px) scale(1.02) rotate(12deg); }
+      100% { opacity: 0; transform: translate(calc(-50% + 44px), -175px) scale(0.72) rotate(28deg); }
+    }
+    .rx-float {
+      animation: ekWiggleOff 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+    }
+    .rematch-bar {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: calc(env(safe-area-inset-top) + 64px);
+      transform: translateX(-50%);
+      z-index: 160;
+      width: min(520px, 94vw);
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
+      background: rgba(16, 13, 10, 0.96);
+      color: #f7f1e3;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    }
+    .rematch-bar.show { display: block; }
+    .rematch-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .rematch-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .rematch-pill.ok { border-color: #22c55e; color: #86efac; }
+    .rematch-pill.no { border-color: #ef4444; color: #fca5a5; }
   </style>
 </head>
 <body>
@@ -3414,6 +3496,183 @@ new MutationObserver((_, obs) => {
     requestAnimationFrame(tick);
   }
   document.querySelectorAll('.ek-luxury-sparks').forEach(initCanvas);
+})();
+</script>
+
+  <button type="button" class="ek-chat-fab" id="ekChatFab" aria-label="Open Table Chat">
+    💬 Chat <span class="fab-badge" id="ekChatFabBadge">0</span>
+  </button>
+  <div class="rematch-bar" id="rematchBar" role="region" aria-label="Rematch Vote">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <strong style="color:#f5d87e;font-size:0.9rem">Rematch Vote — Okay or No?</strong>
+      <span id="rematchStatus" style="font-size:0.75rem;opacity:0.85"></span>
+    </div>
+    <div class="rematch-pills" id="rematchPills"></div>
+    <div class="row" style="gap:8px">
+      <button type="button" class="btn sm primary" id="btnRematchOkay">Okay</button>
+      <button type="button" class="btn sm danger" id="btnRematchNo">No</button>
+      <button type="button" class="btn sm ghost" id="btnRematchFinalize" style="display:none">Start With Okay</button>
+    </div>
+  </div>
+<script>
+(() => {
+  const fab = document.getElementById("ekChatFab");
+  const fabBadge = document.getElementById("ekChatFabBadge");
+  const btnChat = document.getElementById("btnChat");
+  const remBar = document.getElementById("rematchBar");
+  const remPills = document.getElementById("rematchPills");
+  const remStatus = document.getElementById("rematchStatus");
+  const btnRematch = document.getElementById("btnRematch");
+  const btnOkay = document.getElementById("btnRematchOkay");
+  const btnNo = document.getElementById("btnRematchNo");
+  const btnFinalize = document.getElementById("btnRematchFinalize");
+
+  if (fab && btnChat) {
+    fab.addEventListener("click", () => btnChat.click());
+  }
+
+  function startRematchPoll(st) {
+    if (!st) return st;
+    const votes = {};
+    for (const p of (st.players || [])) {
+      if (p.isBot) votes[p.id] = Math.random() < 0.72 ? "okay" : "no";
+    }
+    const poll = {
+      id: (window.EKRules && EKRules.uid) ? EKRules.uid() : String(Date.now()),
+      votes,
+      startedAt: Date.now()
+    };
+    const next = { ...st, version: (st.version || 0) + 1, rematchPoll: poll };
+    return finalizeIfAllVoted(next);
+  }
+
+  function castRematchVote(st, playerId, choice) {
+    if (!st || !st.rematchPoll) return st;
+    if (choice !== "okay" && choice !== "no") return st;
+    const votes = { ...(st.rematchPoll.votes || {}), [playerId]: choice };
+    const next = { ...st, version: (st.version || 0) + 1, rematchPoll: { ...st.rematchPoll, votes } };
+    return finalizeIfAllVoted(next);
+  }
+
+  function finalizeIfAllVoted(st) {
+    const poll = st.rematchPoll;
+    if (!poll) return st;
+    const players = st.players || [];
+    const votes = poll.votes || {};
+    const allVoted = players.length > 0 && players.every(p => votes[p.id] === "okay" || votes[p.id] === "no");
+    if (!allVoted) return st;
+    const okayPlayers = players.filter(p => votes[p.id] === "okay");
+    if (okayPlayers.length >= 2 && window.EKRules && typeof EKRules.buildPartyDeck === "function") {
+      const { drawPile, hands, discard } = EKRules.buildPartyDeck(okayPlayers.length);
+      const nextPlayers = okayPlayers.map((p, i) => ({ ...p, alive: true, hand: hands[i] }));
+      const next = {
+        ...st,
+        phase: "PLAYING",
+        version: (st.version || 0) + 1,
+        players: nextPlayers,
+        turnIndex: 0,
+        pendingTurns: 1,
+        drawPile,
+        discard,
+        pendingBomb: null,
+        pendingAction: null,
+        pendingFavor: null,
+        pendingSteal: null,
+        nopeWindow: null,
+        privatePeek: null,
+        winnerId: null,
+        lastDrawn: null,
+        rematchPoll: null,
+        log: [...(st.log || []).slice(-20), `Rematch started with ${nextPlayers.length} players who voted Okay.`]
+      };
+      next.expectedTotal = EKRules.totalCards(next);
+      return next;
+    }
+    return {
+      ...st,
+      phase: "LOBBY",
+      version: (st.version || 0) + 1,
+      players: okayPlayers.length ? okayPlayers : players,
+      rematchPoll: null,
+      log: [...(st.log || []).slice(-20), `Rematch cancelled (${okayPlayers.length} voted Okay). Returned to lobby.`]
+    };
+  }
+
+  if (btnRematch) {
+    btnRematch.addEventListener("click", (e) => {
+      e.stopImmediatePropagation();
+      if (!window.transport || !window.state) return;
+      transport.mutate(x => startRematchPoll(x));
+    }, true);
+  }
+  if (btnOkay) btnOkay.addEventListener("click", () => {
+    if (!window.transport || !window.profile) return;
+    transport.mutate(x => castRematchVote(x, profile.id, "okay"));
+  });
+  if (btnNo) btnNo.addEventListener("click", () => {
+    if (!window.transport || !window.profile) return;
+    transport.mutate(x => castRematchVote(x, profile.id, "no"));
+  });
+  if (btnFinalize) btnFinalize.addEventListener("click", () => {
+    if (!window.transport) return;
+    transport.mutate(x => {
+      if (!x || !x.rematchPoll) return x;
+      const players = x.players || [];
+      const votes = { ...(x.rematchPoll.votes || {}) };
+      for (const p of players) if (!votes[p.id]) votes[p.id] = "no";
+      return finalizeIfAllVoted({ ...x, rematchPoll: { ...x.rematchPoll, votes } });
+    });
+  });
+
+  // Open chat sheet with drawer class for easy side-reading
+  if (btnChat) {
+    btnChat.addEventListener("click", () => {
+      setTimeout(() => {
+        const sheet = document.getElementById("sheet");
+        if (sheet && sheet.textContent.includes("Table Chat")) sheet.classList.add("chat-sheet");
+      }, 0);
+    }, true);
+  }
+  const ov = document.getElementById("overlay");
+  if (ov) {
+    new MutationObserver(() => {
+      const sheet = document.getElementById("sheet");
+      if (sheet && !ov.classList.contains("open")) sheet.classList.remove("chat-sheet");
+    }).observe(ov, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  setInterval(() => {
+    const st = window.state;
+    const prof = window.profile;
+    const playing = document.body.classList.contains("playing");
+    if (fab) {
+      fab.classList.toggle("show", Boolean(st && playing));
+      const badgeText = document.getElementById("chatBadge")?.textContent || "0";
+      if (fabBadge) fabBadge.textContent = badgeText;
+    }
+    if (!remBar || !st || !st.rematchPoll) {
+      remBar?.classList.remove("show");
+      return;
+    }
+    remBar.classList.add("show");
+    const players = st.players || [];
+    const votes = st.rematchPoll.votes || {};
+    const votedCount = players.filter(p => votes[p.id] === "okay" || votes[p.id] === "no").length;
+    const okayCount = players.filter(p => votes[p.id] === "okay").length;
+    if (remStatus) remStatus.textContent = `${votedCount}/${players.length} voted · ${okayCount} Okay`;
+    if (remPills) {
+      remPills.innerHTML = players.map(p => {
+        const v = votes[p.id];
+        const cls = v === "okay" ? "ok" : (v === "no" ? "no" : "");
+        const tag = v === "okay" ? "Okay" : (v === "no" ? "No" : "Waiting");
+        return `<span class="rematch-pill ${cls}">${p.name}: ${tag}</span>`;
+      }).join("");
+    }
+    const myVote = prof ? votes[prof.id] : null;
+    if (btnOkay) btnOkay.disabled = myVote === "okay";
+    if (btnNo) btnNo.disabled = myVote === "no";
+    if (btnFinalize) btnFinalize.style.display = (prof && st.hostId === prof.id) ? "inline-flex" : "none";
+  }, 250);
 })();
 </script>
 </body>
