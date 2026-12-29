@@ -2457,14 +2457,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const victimNow = next.players.find(p => p.id === next.pendingSteal.victimId);
         const count = victimNow ? victimNow.hand.length : 0;
         if (count > 0) {
+          const shuffledIndices = EKRules.shuffle(Array.from({ length: count }, (_, idx) => idx));
           openSheet(`
             <h3 style="margin:0 0 4px">🥷 Pick a face-down card from ${escHtml(next.pendingSteal.victimName)}</h3>
-            <p style="font-size:0.78rem;font-weight:700;color:var(--muted);margin:0 0 8px">Cards are hidden — tap one to steal it and reveal it only to you two:</p>
+            <p style="font-size:0.78rem;font-weight:700;color:var(--muted);margin:0 0 8px">Cards are shuffled &amp; hidden — tap one to steal it:</p>
             <div class="blind-hand-grid">
-              ${Array.from({ length: count }, (_, idx) => `
-                <button type="button" class="blind-card-btn" data-blind-idx="${idx}">
+              ${shuffledIndices.map((actualIdx, displayPos) => `
+                <button type="button" class="blind-card-btn" data-blind-idx="${actualIdx}">
                   <span style="font-size:1.35rem">❓</span>
-                  <span>#${idx + 1}</span>
+                  <span>#${displayPos + 1}</span>
                 </button>
               `).join("")}
             </div>
