@@ -778,6 +778,13 @@ body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
 @keyframes cvCalm{0%,30%{transform:none;opacity:1}35%,45%,55%{transform:translateX(-5px) rotate(-3deg)}40%,50%{transform:translateX(5px) rotate(3deg)}58%{transform:scale(1.15);filter:brightness(2.5);opacity:1}60%,88%{opacity:0}100%{opacity:1}}
 @keyframes cvBang{0%,58%{opacity:0;transform:scale(.3)}66%{opacity:1;transform:scale(1.18)}72%,86%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes cvBit{0%,58%{opacity:0;transform:rotate(var(--a)) translateY(0)}64%{opacity:1}80%,100%{opacity:0;transform:rotate(var(--a)) translateY(-170px)}}
+
+.rummy-hand .ek-card{animation:none!important}
+.drawn-strip{display:none!important}
+.pile.draw.busy{opacity:.55;pointer-events:none}
+#got{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:rgba(20,16,40,.88);color:#fff;text-align:center}
+#got h2,#got p{margin:0}#got .ek-card{width:200px;height:290px;flex:none}#got .ek-quip{font-size:.85rem}#got .btn{width:200px;min-height:52px}
+#attackNote{position:fixed;left:12px;right:12px;top:22dvh;margin:auto;max-width:520px;z-index:130;pointer-events:none;background:#f0473a;color:#fff;border:4px solid #fff;border-radius:20px;padding:18px 14px;text-align:center;font-size:1.35rem;font-weight:950;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -1022,6 +1029,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const CARD_META = {
     EXPLODING_KITTEN: { name: "Exploding Kitten", badge: "!", bg: "#ffe2dc", border: "#ff3e29", quip: "Show this immediately. You exploded.", hint: "DEFUSE OR DIE" },
     DEFUSE:           { name: "Defuse",           badge: "♥", bg: "#dcfce7", border: "#1bc45b", quip: "Laser pointer & emergency catnip.", hint: "HIDE KITTEN IN DECK" },
+    TARGETED_ATTACK:  { name: "Targeted Attack",  badge: "🎯", bg: "#ffe4e6", border: "#be123c", quip: "Pick your victim. No drawing for you.", hint: "PICK WHO GETS 2 TURNS" },
     ATTACK:           { name: "Attack",           badge: "2", bg: "#ffedd5", border: "#f97316", quip: "End turn. Next fool takes 2 turns.", hint: "STACK +2 TURNS" },
     SKIP:             { name: "Skip",             badge: "»", bg: "#e0f2fe", border: "#0ea5e9", quip: "Crab-walk away from danger.", hint: "END TURN NO DRAW" },
     DRAW_BOTTOM:      { name: "Draw Bottom",      badge: "↓", bg: "#ccfbf1", border: "#14b8a6", quip: "Pull politely from the bottom.", hint: "DRAW BOTTOM CARD" },
@@ -1058,6 +1066,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   function cardArtSvg(type) {
+    if (type === "TARGETED_ATTACK") return `<div style="font-size:48px;display:grid;place-items:center;width:100%;height:100%">🎯</div>`;
     const src = CARD_IMAGES[type];
     if (src) {
       const emojiFallback = type === "CAT_POTATO" ? "🥔" : type === "CAT_TACO" ? "🌮" : type === "CAT_BEARD" ? "🧔" : type === "CAT_WATERMELON" ? "🍉" : type === "CAT_RAINBOW" ? "🌈" : type === "CAT_FERAL" ? "😼" : "🃏";
@@ -1157,7 +1166,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const scale = Math.max(1, Math.ceil(nPlayers / 5));
       const pool = [];
       const add = (type, n) => { for (let i = 0; i < n; i++) pool.push({ id: EKRules.uid(), type }); };
-      add("ATTACK", 3 * scale); add("SKIP", 4 * scale); add("DRAW_BOTTOM", 4 * scale);
+      add("ATTACK", 3 * scale); add("TARGETED_ATTACK", 3 * scale); add("SKIP", 4 * scale); add("DRAW_BOTTOM", 4 * scale);
       add("SHUFFLE", 3 * scale); add("FAVOR", 3 * scale); add("SEE_FUTURE", 4 * scale);
       add("ALTER_FUTURE", 3 * scale); add("NOPE", 5 * scale); add("CAT_FERAL", 3 * scale);
       for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, 4 * scale);
@@ -1251,6 +1260,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const card = actor.hand[cIdx];
       if (["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(card.type) || card.type.startsWith("CAT_")) return state;
       const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter((_, k) => k !== cIdx) } : p);
+      if (card.type === "TARGETED_ATTACK" && !state.players.some(p => p.id === targetId && p.alive && p.id !== actorId)) return state;
       const action = { id: EKRules.uid(), actorId, type: card.type, targetId, nopeCount: 0 };
       const now = Date.now();
       const next = {
@@ -1357,10 +1367,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const rem = next.pendingTurns - 1;
         if (rem > 0) next.pendingTurns = rem;
         else { next.turnIndex = EKRules.nextAlive(next.players, actorIdx); next.pendingTurns = 1; next.underAttack = false; }
-      } else if (act.type === "ATTACK") {
-        next.turnIndex = EKRules.nextAlive(next.players, actorIdx);
+      } else if (act.type === "ATTACK" || act.type === "TARGETED_ATTACK") {
+        next.turnIndex = act.type === "ATTACK" ? EKRules.nextAlive(next.players, actorIdx) : next.players.findIndex(p => p.id === act.targetId);
         next.pendingTurns = (state.underAttack ? state.pendingTurns : 0) + 2;
         next.underAttack = true;
+        next.lastAttack = { id: EKRules.uid(), fromId: act.actorId, toId: next.players[next.turnIndex].id, turns: next.pendingTurns, targeted: act.type === "TARGETED_ATTACK" };
       } else if (act.type === "DRAW_BOTTOM") {
         if (next.drawPile.length > 0) {
           const pile = next.drawPile.slice();
@@ -1904,9 +1915,11 @@ document.addEventListener("DOMContentLoaded", () => {
         mutate(x => EKRules.applyAlterFuture(x, cur.id, EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
       } else if (state.phase === "PLAYING") {
         const risk = state.drawPile.length ? EKRules.aliveCount(state.players) / state.drawPile.length : 0;
-        const def = cur.hand.find(c => ["SKIP","ATTACK","DRAW_BOTTOM"].includes(c.type));
+        const def = cur.hand.find(c => ["SKIP","ATTACK","TARGETED_ATTACK","DRAW_BOTTOM"].includes(c.type));
         if (cur.botStyle !== "hoarder" && risk > 0.35 && def && Math.random() < 0.45) {
-          mutate(x => EKRules.playCard(x, cur.id, def.id));
+          const foes = state.players.filter(p => p.alive && p.id !== cur.id);
+          const foe = foes[Math.floor(Math.random() * foes.length)];
+          mutate(x => EKRules.playCard(x, cur.id, def.id, foe?.id));
         } else if (state.drawPile.length > 0) {
           mutate(x => EKRules.drawCard(x, cur.id));
         }
@@ -1922,10 +1935,15 @@ document.addEventListener("DOMContentLoaded", () => {
     let who = mine ? "👉 YOUR TURN" : `${cur?.name} is playing`;
     let need = mine ? "Play cards if you like, then tap DRAW to end your turn." : "Wait for them to play or draw.";
     if (s.pendingTurns > 1) who += ` (${s.pendingTurns} turns)`;
+    if (s.underAttack && s.lastAttack?.toId === cur?.id) who += ` ⚔️ attacked by ${s.players.find(p => p.id === s.lastAttack.fromId)?.name || "someone"}`;
     if (s.phase === "NOPE_WINDOW") {
       const a = s.pendingAction, waiting = EKRules.waitingOn(s), iWait = waiting.some(p => p.id === profile.id);
       need = iWait ? "Your answer: Allow or Nope?" : waiting.length ? `Waiting for ${waiting.map(p => p.name).join(", ")}` : "Everyone allowed. Resolving…";
-      document.getElementById("nopeSub").textContent = `${name(a.actorId)} played a card. ${need}`;
+      const real = id => s.players.find(p => p.id === id)?.name || "a player";
+      const victim = a.type === "ATTACK" ? s.players[EKRules.nextAlive(s.players, s.turnIndex)]?.id : a.targetId;
+      const label = a.type === "ATTACK" ? "⚔️ Attack" : a.type === "FIVE" ? "5 different cards" : a.type.startsWith("CAT_") ? "a combo" : CARD_META[a.type]?.name || "a card";
+      document.getElementById("nopeTitle").textContent = `${real(a.actorId)} played ${label}` + (victim ? ` on ${victim === profile.id ? "YOU" : real(victim)}` : "");
+      document.getElementById("nopeSub").textContent = need;
       document.getElementById("btnResolve").style.display = iWait ? "" : "none";
       document.getElementById("btnNope").style.display = iWait && me?.hand.some(c => c.type === "NOPE") ? "" : "none";
     } else if (s.phase === "FAVOR_GIVE") need = `${name(s.pendingFavor?.fromId)}: choose a card to give.`;
@@ -1938,7 +1956,48 @@ document.addEventListener("DOMContentLoaded", () => {
     if (key && key !== lastTurnKey) vibrate(200);
     lastTurnKey = key;
   }
+  let gotDraw, gotSteal;
+  function showGot(s) {
+    if (!s) return;
+    if (s.phase === "NOPE_WINDOW") document.getElementById("got")?.remove();
+    const first = gotDraw === undefined, d = s.lastDrawn, st = s.lastSteal;
+    const newDraw = d && d.id !== gotDraw, newSteal = st && st.id !== gotSteal;
+    gotDraw = d?.id || null; gotSteal = st?.id || null;
+    if (first) return;
+    let card, title;
+    if (newDraw && d.playerId === profile.id && d.card.type !== "EXPLODING_KITTEN") { card = d.card; title = "You drew 1 card"; }
+    else if (newSteal && st.thiefId === profile.id) { card = st.card; title = `You got this from ${st.victimName}`; }
+    else if (newSteal && st.victimId === profile.id) { card = st.card; title = `${st.thiefName} took this from you`; }
+    else return;
+    const cur = s.players[s.turnIndex];
+    const next = cur?.id !== profile.id ? `${cur?.name} plays now.` : s.pendingTurns > 1 ? `You still have ${s.pendingTurns} turns. Draw again when ready.` : "It is still your turn.";
+    document.getElementById("got")?.remove();
+    const box = document.createElement("div");
+    box.id = "got";
+    box.innerHTML = `<h2>${escHtml(title)}</h2>${renderCardHtml(card, false)}<p>${escHtml(next)}</p><button type="button" class="btn ok">OK</button>`;
+    box.querySelector("button").addEventListener("click", () => box.remove());
+    document.body.appendChild(box);
+  }
+  let seenAttack;
+  function showAttack(s) {
+    if (!s) return;
+    const a = s.lastAttack, first = seenAttack === undefined, fresh = a && a.id !== seenAttack;
+    seenAttack = a?.id || null;
+    if (first || !fresh || s.phase === "LOBBY") return;
+    const real = id => s.players.find(p => p.id === id)?.name || "Someone";
+    const hit = a.toId === profile.id;
+    const el = document.createElement("div");
+    el.id = "attackNote";
+    el.setAttribute("role", "alert");
+    el.textContent = `⚔️ ${a.fromId === profile.id ? "You" : real(a.fromId)} ${a.targeted ? "🎯 targeted" : "attacked"} ${hit ? "YOU" : real(a.toId)}! ${a.turns} turns to play. ${hit ? "🙀" : "😼"}`;
+    document.getElementById("attackNote")?.remove();
+    document.body.appendChild(el);
+    if (hit) vibrate([200, 100, 200]);
+    setTimeout(() => el.remove(), 4000);
+  }
   function render(next) {
+    setTimeout(() => showAttack(next), 0);
+    setTimeout(() => showGot(next), 0);
     setTimeout(() => showNow(next), 0);
     const prevPhase = state?.phase, prevTurn = state?.turnIndex;
     const prevLog = state?.log?.[state.log.length - 1] || "";
@@ -2231,14 +2290,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const tBar = document.getElementById("targetBar");
       const activeTargetMode = pendingTrioIds ? "TRIO" : pendingPairIds ? "PAIR" : (pendingFavorIds ? "FAVOR" : null);
       if (activeTargetMode && (isMyTurn || next.phase === 'NOPE_WINDOW')) {
-        const victims = next.players.filter(p => p.alive && p.id !== profile.id && p.hand.length > 0);
+        const aiming = activeTargetMode === "FAVOR" && me.hand.find(c => c.id === pendingFavorIds[0])?.type === "TARGETED_ATTACK";
+        const victims = next.players.filter(p => p.alive && p.id !== profile.id && (aiming || p.hand.length > 0));
         if (!victims.length) {
           pendingPairIds = null;
           pendingFavorIds = null;
           tBar.classList.remove("show");
           toast("No one has cards to steal");
         } else {
-          document.getElementById("targetTitle").textContent = activeTargetMode === "FAVOR"
+          document.getElementById("targetTitle").textContent = aiming ? "🎯 Targeted Attack: who takes 2 turns?" : activeTargetMode === "FAVOR"
             ? "🎁 Favor: pick who owes you 1 card:"
             : activeTargetMode === "TRIO"
               ? "🎯 Trio (3 Cats): pick who to ask for a specific card:"
@@ -2497,13 +2557,22 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnWhatsApp").addEventListener("click", () => {
     if (state) window.open("https://wa.me/?text=" + encodeURIComponent(`${inviteText()}\n${appUrl()}`), "_blank");
   });
-  document.getElementById("drawBtn").addEventListener("click", () => { AudioFX.draw(); transport.mutate(x => EKRules.drawCard(x, profile.id)); });
+  let drawing = false;
+  document.getElementById("drawBtn").addEventListener("click", async (e) => {
+    if (drawing || !state || state.phase !== "PLAYING" || state.players[state.turnIndex]?.id !== profile.id) return;
+    drawing = true;
+    const btn = e.currentTarget, last = state.lastDrawn?.id;
+    btn.classList.add("busy");
+    AudioFX.draw();
+    try { await transport.mutate(x => x.lastDrawn?.id === last ? EKRules.drawCard(x, profile.id) : x); }
+    finally { setTimeout(() => { drawing = false; btn.classList.remove("busy"); }, 600); }
+  });
   document.getElementById("btnPlay").addEventListener("click", () => {
     const id = [...selected][0];
     const me = state.players.find(p => p.id === profile.id) || state.players[0];
     const card = me.hand.find(c => c.id === id);
     if (!card) return;
-    if (card.type === "FAVOR") {
+    if (card.type === "FAVOR" || card.type === "TARGETED_ATTACK") {
       pendingFavorIds = [id];
       pendingPairIds = null;
       if (state) render(state);
@@ -2882,7 +2951,7 @@ document.addEventListener("DOMContentLoaded", () => {
 /* Plain-language help for the selected card */
 (() => {
   const row = document.getElementById("handRow"), help = document.getElementById("cardHelp");
-  const rules = [[/attack/i,"End your turn without drawing. The next player takes two turns."],[/skip/i,"End one turn without drawing."],
+  const rules = [[/targeted/i,"End your turn without drawing and choose who takes two turns."],[/attack/i,"End your turn without drawing. The next player takes two turns."],[/skip/i,"End one turn without drawing."],
     [/bottom/i,"Draw from the bottom of the deck instead of the top."],[/shuffle/i,"Shuffle the draw pile."],[/favor/i,"Pick a player. They choose a card to give you."],
     [/alter/i,"Look at the top three cards and put them in any order."],[/future/i,"Peek at the top three cards."],[/nope/i,"Cancels another action. Use it while the timer runs."],
     [/defuse/i,"Used automatically when you draw a bomb."],[/./,"Match two to steal a random card, or three to ask for a card by name."]];
