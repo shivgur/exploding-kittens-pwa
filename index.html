@@ -1258,7 +1258,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const cIdx = actor.hand.findIndex(c => c.id === cardId);
       if (cIdx === -1) return state;
       const card = actor.hand[cIdx];
-      if (["EXPLODING_KITTEN","DEFUSE","NOPE"].includes(card.type) || card.type.startsWith("CAT_")) return state;
+      if (["EXPLODING_KITTEN","DEFUSE"].includes(card.type) || card.type.startsWith("CAT_")) return state;
+      if (card.type === "NOPE" && !state.underAttack) return state;
       const players = state.players.map((p, i) => i === pIdx ? { ...p, hand: p.hand.filter((_, k) => k !== cIdx) } : p);
       if (card.type === "TARGETED_ATTACK" && !state.players.some(p => p.id === targetId && p.alive && p.id !== actorId)) return state;
       const action = { id: EKRules.uid(), actorId, type: card.type, targetId, nopeCount: 0 };
@@ -1267,7 +1268,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, card], pendingAction: action, privatePeek: null,
         nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 10000 },
-        log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
+        log: [...state.log.slice(-20), card.type === "NOPE" ? `${actor.name} played NOPE to cancel 1 attack turn!` : `${actor.name} played ${CARD_META[card.type].name}.`]
       };
       EKRules.assertInvariant(state, next);
       return next;
@@ -1383,15 +1384,57 @@ document.addEventListener("DOMContentLoaded", () => {
           next.players = next.players.map(p => p.id === act.actorId ? { ...p, hand: [...p.hand, got] } : p);
           next.log = [...next.log.slice(-20), "A card was taken back from the discard pile."];
         }
+      } else if (act.type === "NOPE") {
+        const rem = next.pendingTurns - 1;
+        if (rem > 0) {
+          next.pendingTurns = rem;
+          next.attackDraws = Math.max(0, (next.attackDraws ?? next.pendingTurns + 1) - 1);
+          next.attackStacked = rem > 2;
+          next.log = [...next.log.slice(-20), `🚫 ${next.players[actorIdx]?.name || "Player"} canceled 1 attack turn (${rem} left).`];
+        } else {
+          next.turnIndex = EKRules.nextAlive(next.players, actorIdx);
+          next.pendingTurns = 1;
+          next.attackDraws = 0;
+          next.attackStacked = false;
+          next.underAttack = false;
+          next.log = [...next.log.slice(-20), `🚫 ${next.players[actorIdx]?.name || "Player"} canceled the final attack turn!`];
+        }
       } else if (act.type === "SKIP") {
         const rem = next.pendingTurns - 1;
-        if (rem > 0) next.pendingTurns = rem;
-        else { next.turnIndex = EKRules.nextAlive(next.players, actorIdx); next.pendingTurns = 1; next.underAttack = false; }
+        if (rem > 0) {
+          next.pendingTurns = rem;
+          next.attackDraws = state.underAttack ? Math.max(0, (state.attackDraws ?? rem + 1) - 1) : 0;
+          next.attackStacked = state.underAttack && rem > 2;
+        } else {
+          next.turnIndex = EKRules.nextAlive(next.players, actorIdx);
+          next.pendingTurns = 1;
+          next.attackDraws = 0;
+          next.attackStacked = false;
+          next.underAttack = false;
+        }
       } else if (act.type === "ATTACK" || act.type === "TARGETED_ATTACK") {
-        next.turnIndex = act.type === "ATTACK" ? EKRules.nextAlive(next.players, actorIdx) : next.players.findIndex(p => p.id === act.targetId);
-        next.pendingTurns = (state.underAttack ? state.pendingTurns : 0) + 2;
+        const targetIdx = act.type === "ATTACK"
+          ? EKRules.nextAlive(next.players, actorIdx)
+          : next.players.findIndex(p => p.id === act.targetId);
+        const wasStacked = !!(state.underAttack && (state.attackDraws || state.pendingTurns) > 1);
+        const baseDraws = wasStacked ? Math.max(2, Number(state.attackDraws ?? state.pendingTurns) || 0) : 0;
+        const attackDraws = wasStacked ? baseDraws + 2 : 2;
+        next.turnIndex = targetIdx;
+        next.attackDraws = attackDraws;
+        next.attackStacked = wasStacked;
+        next.pendingTurns = attackDraws;
         next.underAttack = true;
-        next.lastAttack = { id: EKRules.uid(), fromId: act.actorId, toId: next.players[next.turnIndex].id, turns: next.pendingTurns, targeted: act.type === "TARGETED_ATTACK" };
+        next.lastAttack = {
+          id: EKRules.uid(),
+          fromId: act.actorId,
+          toId: next.players[targetIdx].id,
+          turns: attackDraws,
+          stacked: wasStacked,
+          targeted: act.type === "TARGETED_ATTACK"
+        };
+        next.log = [...next.log.slice(-20), wasStacked
+          ? `🔥 Stacked ${act.type === "TARGETED_ATTACK" ? "Targeted Attack" : "Attack"}! ${next.players[targetIdx].name} must draw ${attackDraws} cards.`
+          : `⚔️ ${act.type === "TARGETED_ATTACK" ? "Targeted Attack" : "Attack"}! ${next.players[targetIdx].name} must draw 2 cards.`];
       } else if (act.type === "DRAW_BOTTOM") {
         if (next.drawPile.length > 0) {
           const pile = next.drawPile.slice();
@@ -1613,9 +1656,13 @@ document.addEventListener("DOMContentLoaded", () => {
       drawPile.splice(drawPile.length - clamped, 0, state.pendingBomb.card);
       const pIdx = state.players.findIndex(p => p.id === actorId);
       const rem = state.pendingTurns - 1;
+      const nextAttackDraws = state.underAttack ? Math.max(0, rem) : 0;
       const next = {
         ...state, version: state.version + 1, phase: "PLAYING", drawPile, pendingBomb: null,
-        pendingTurns: rem > 0 ? rem : 1, underAttack: rem > 0 && !!state.underAttack,
+        pendingTurns: rem > 0 ? rem : 1,
+        attackDraws: nextAttackDraws,
+        attackStacked: nextAttackDraws > 2,
+        underAttack: nextAttackDraws > 0,
         turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(state.players, pIdx)
       };
       EKRules.assertInvariant(state, next);
@@ -1998,7 +2045,7 @@ document.addEventListener("DOMContentLoaded", () => {
       need = iWait ? "Your answer: Allow or Nope?" : waiting.length ? `Waiting for ${waiting.map(p => p.name).join(", ")}` : "Everyone allowed. Resolving…";
       const real = id => s.players.find(p => p.id === id)?.name || "a player";
       const victim = a.type === "ATTACK" ? s.players[EKRules.nextAlive(s.players, s.turnIndex)]?.id : a.targetId;
-      const label = a.type === "ATTACK" ? "⚔️ Attack" : a.type === "FIVE" ? "5 different cards" : a.type.startsWith("CAT_") ? "a combo" : CARD_META[a.type]?.name || "a card";
+      const label = a.type === "NOPE" ? "🚫 NOPE (cancel 1 attack turn)" : a.type === "ATTACK" ? "⚔️ Attack" : a.type === "TARGETED_ATTACK" ? "🎯 Targeted Attack" : a.type === "FIVE" ? "5 different cards" : a.type.startsWith("CAT_") ? "a combo" : CARD_META[a.type]?.name || "a card";
       document.getElementById("nopeTitle").textContent = `${real(a.actorId)} played ${label}` + (victim ? ` on ${victim === profile.id ? "YOU" : real(victim)}` : "");
       document.getElementById("nopeSub").textContent = need;
       document.getElementById("btnResolve").style.display = iWait ? "" : "none";
