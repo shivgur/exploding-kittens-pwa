@@ -1,4 +1,4 @@
-const CACHE_NAME = "ek-party-pwa-v66c";
+const CACHE_NAME = "ek-party-pwa-v66f";
 const ASSETS = [
   "./",
   "./index.html",
@@ -27,8 +27,9 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = event.request.url;
   if (!url.startsWith(self.location.origin)) return;
+  const isDoc = event.request.mode === "navigate" || url.endsWith(".html") || url.endsWith("/sw.js");
   event.respondWith(
-    fetch(event.request)
+    fetch(isDoc ? new Request(event.request, { cache: "no-store" }) : event.request)
       .then((res) => {
         if (res.ok) {
           const clone = res.clone();
