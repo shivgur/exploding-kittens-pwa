@@ -688,7 +688,37 @@
     }
     .turn-hub.is-my-turn .my-turn-tag { display: inline-block; }
 
-  </style>
+  
+/* v28 layout */
+:root{--panel:#fffaf0;--panel-2:#fff1d6;--ink:#1d1a33;--muted:#625d80;--gold:#ffc93c;--crimson:#f0473a;--shadow:0 3px 0 var(--ink);--card-w:116px;--card-h:170px}
+html,body{background:radial-gradient(ellipse at 50% 42%,#2f7f78 0,#1b4f5c 45%,#1d1a33 100%)}
+body::before,.ember-layer{display:none}
+.app{max-width:620px;gap:8px}
+.btn{min-height:44px;border-radius:14px}.btn.sm{min-height:38px}.btn.primary::after{display:none}
+.btn:focus-visible,.pile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.card-box{border-radius:22px;padding:16px}
+#homeView .btn.primary{flex-basis:100%!important;min-height:54px;font-size:1.05rem}
+input,select{min-height:44px;font-size:16px}
+.stage{gap:10px;overflow-y:auto;justify-content:safe center}
+.piles-row{gap:22px}
+.pile{width:min(40vw,164px,21dvh);border-radius:20px}
+.pile.draw{background:var(--crimson)}
+.pile.discard{background:rgba(255,250,240,.94)}
+.nope-card,.target-bar{position:fixed;left:10px;right:10px;top:30dvh;margin:auto;width:auto;max-width:540px;z-index:50;background:var(--panel);box-shadow:0 0 0 100vmax rgba(20,16,40,.5)}
+.nope-card .btn{flex:1;min-height:52px}.nope-card .row{width:100%}.nope-card{flex-direction:column;align-items:stretch}
+.target-pill{min-height:44px}
+.rx-bar{gap:4px}.rx-btn{background:rgba(255,255,255,.14);border:0;box-shadow:none;min-width:40px;min-height:36px}
+.dock{background:rgba(29,26,51,.72);border-radius:22px 22px 0 0;padding:8px 6px 0}
+.hud{background:none;border:0;color:#fff;justify-content:center}
+.hud .pair-tip{display:none}.hud .btn.ghost{color:#fff}
+#btnPlay,#btnPair{min-width:128px;min-height:48px}
+#cardHelp{color:#fff;font-size:.82rem;font-weight:800;text-align:center;padding:4px 10px;min-height:2.6em}
+.rummy-hand{padding-top:22px;scroll-snap-type:x proximity}
+.rummy-hand .ek-card{margin-left:var(--overlap,-24px);scroll-snap-align:center}
+.ek-quip{font-size:.6rem}
+@media (max-height:700px){:root{--card-w:96px;--card-h:138px}.rx-bar{display:none}#cardHelp{min-height:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <div class="ember-layer" aria-hidden="true">
@@ -874,6 +904,7 @@
           <button type="button" class="btn sm" id="btnRematch" style="display:none">Rematch</button>
         </div>
       </div>
+      <div id="cardHelp" aria-live="polite">Tap a card to see what it does.</div>
       <div class="rummy-hand" id="handRow"></div>
     </div>
   </section>
@@ -1061,7 +1092,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const deck = EKRules.shuffle(pool);
       const hands = Array.from({ length: nPlayers }, () => [{ id: EKRules.uid(), type: "DEFUSE" }]);
       for (let r = 0; r < 7; r++) for (let p = 0; p < nPlayers; p++) hands[p].push(deck.pop());
-      const extraDefuses = Math.max(2, Math.floor(nPlayers * 0.8));
+      const extraDefuses = Math.max(1, Math.min(2, 6 * scale - nPlayers));
       for (let d = 0; d < extraDefuses; d++) deck.push({ id: EKRules.uid(), type: "DEFUSE" });
       for (let b = 0; b < nPlayers - 1; b++) deck.push({ id: EKRules.uid(), type: "EXPLODING_KITTEN" });
       return { drawPile: EKRules.shuffle(deck), hands, discard: [] };
@@ -1090,7 +1121,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const { drawPile, hands, discard } = EKRules.buildPartyDeck(state.players.length);
       const players = state.players.map((p, i) => ({ ...p, alive: true, hand: hands[i] }));
       const next = {
-        ...state, phase: "PLAYING", version: state.version + 1, turnIndex: 0, pendingTurns: 1,
+        ...state, phase: "PLAYING", version: state.version + 1, turnIndex: Math.floor(Math.random() * players.length), pendingTurns: 1, underAttack: false,
         players, drawPile, discard, pendingBomb: null, pendingAction: null, pendingFavor: null, pendingSteal: null, nopeWindow: null,
         privatePeek: null, winnerId: null, lastDrawn: null,
         log: [...state.log.slice(-20), `Match started (${players.length} players)!`]
@@ -1138,7 +1169,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, card], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 12000 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7000 },
         log: [...state.log.slice(-20), `${actor.name} played ${CARD_META[card.type].name}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -1159,7 +1190,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, c1, c2], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 12000 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7000 },
         log: [...state.log.slice(-20), `${actor.name} played a Cat Pair.`]
       };
       EKRules.assertInvariant(state, next);
@@ -1180,7 +1211,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, phase: "NOPE_WINDOW", players,
         discard: [...state.discard, ...picked], pendingAction: action, privatePeek: null,
-        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 12000 },
+        nopeWindow: { actionId: action.id, startedAt: now, expiresAt: now + 7000 },
         log: [...state.log.slice(-20), `${actor.name} played 3 Cats asking ${target?.name || "a player"} for ${CARD_META[requestedType]?.name || requestedType}.`]
       };
       EKRules.assertInvariant(state, next);
@@ -1190,6 +1221,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.phase !== "NOPE_WINDOW" || !state.pendingAction) return state;
       const isCurrentlyNoped = state.pendingAction.nopeCount % 2 === 1;
       if (state.pendingAction.actorId === actorId && !isCurrentlyNoped) return state;
+      if (state.pendingAction.lastNoper === actorId) return state;
       const p = state.players.find(x => x.id === actorId && x.alive);
       if (!p) return state;
       const idx = p.hand.findIndex(c => c.type === "NOPE");
@@ -1201,8 +1233,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const next = {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
-        pendingAction: { ...state.pendingAction, nopeCount },
-        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 10000 },
+        pendingAction: { ...state.pendingAction, nopeCount, lastNoper: actorId },
+        nopeWindow: { actionId: state.pendingAction.id, startedAt: now, expiresAt: now + 7000 },
         log: [...state.log.slice(-20), `${p.name} played NOPE!`]
       };
       EKRules.assertInvariant(state, next);
@@ -1221,10 +1253,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (act.type === "SKIP") {
         const rem = next.pendingTurns - 1;
         if (rem > 0) next.pendingTurns = rem;
-        else { next.turnIndex = EKRules.nextAlive(next.players, actorIdx); next.pendingTurns = 1; }
+        else { next.turnIndex = EKRules.nextAlive(next.players, actorIdx); next.pendingTurns = 1; next.underAttack = false; }
       } else if (act.type === "ATTACK") {
         next.turnIndex = EKRules.nextAlive(next.players, actorIdx);
-        next.pendingTurns = (state.pendingTurns > 1 ? state.pendingTurns : 0) + 2;
+        next.pendingTurns = (state.underAttack ? state.pendingTurns : 0) + 2;
+        next.underAttack = true;
       } else if (act.type === "DRAW_BOTTOM") {
         if (next.drawPile.length > 0) {
           const pile = next.drawPile.slice();
@@ -1263,7 +1296,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else if (act.type === "FAVOR") {
         const pool = next.players.filter(p => p.alive && p.id !== act.actorId && p.hand.length > 0);
-        const target = pool.find(p => p.id === act.targetId) || pool[0];
+        const target = pool.find(p => p.id === act.targetId);
         const actor = next.players.find(p => p.id === act.actorId);
         if (target && actor) {
           if (target.isBot) {
@@ -1291,7 +1324,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else if (act.type === "CAT_PAIR") {
         const pool = next.players.filter(p => p.alive && p.id !== act.actorId && p.hand.length > 0);
-        const target = pool.find(p => p.id === act.targetId) || pool[0];
+        const target = pool.find(p => p.id === act.targetId);
         const actor = next.players.find(p => p.id === act.actorId);
         if (target && actor) {
           if (actor.isBot) {
@@ -1320,7 +1353,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (act.type === "ALTER_FUTURE" && actorIdx !== -1) {
         if (next.players[actorIdx].isBot) {
           const top = next.drawPile.slice(-3);
-          next.drawPile = [...next.drawPile.slice(0, -3), ...EKRules.shuffle(top)];
+          next.drawPile = [...next.drawPile.slice(0, -3), ...top.sort((a, b) => (b.type === "EXPLODING_KITTEN") - (a.type === "EXPLODING_KITTEN"))];
         } else {
           next.phase = "ALTER_FUTURE";
           next.privatePeek = { mode: "ALTER_FUTURE", playerId: act.actorId, cards: next.drawPile.slice(-3).reverse() };
@@ -1334,7 +1367,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const slice = state.drawPile.slice(-3);
       const map = new Map(slice.map(c => [c.id, c]));
       const reordered = orderedIds.map(id => map.get(id)).filter(Boolean);
-      if (reordered.length !== slice.length) return state;
+      if (reordered.length !== slice.length || new Set(orderedIds).size !== slice.length) return state;
       const next = {
         ...state, version: state.version + 1, phase: "PLAYING", privatePeek: null,
         drawPile: [...state.drawPile.slice(0, -3), ...reordered.slice().reverse()]
@@ -1361,7 +1394,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const players = state.players.map((p, i) => i === pIdx ? { ...p, alive: false, hand: [] } : p);
         const alive = players.filter(p => p.alive);
         return {
-          ...state, version: state.version + 1, players, pendingTurns: 1,
+          ...state, version: state.version + 1, players, pendingTurns: 1, underAttack: false, privatePeek: null,
           discard: [...state.discard, ...droppedHand, drawn],
           turnIndex: EKRules.nextAlive(players, pIdx),
           lastDrawn: drawnStamp,
@@ -1374,7 +1407,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const rem = state.pendingTurns - 1;
       return {
         ...state, version: state.version + 1, players,
-        pendingTurns: rem > 0 ? rem : 1,
+        pendingTurns: rem > 0 ? rem : 1, underAttack: rem > 0 && !!state.underAttack, privatePeek: null,
         turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(players, pIdx),
         lastDrawn: drawnStamp,
         log: [...state.log.slice(-20), `${actor.name} drew a card.`]
@@ -1448,7 +1481,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const rem = state.pendingTurns - 1;
       const next = {
         ...state, version: state.version + 1, phase: "PLAYING", drawPile, pendingBomb: null,
-        pendingTurns: rem > 0 ? rem : 1,
+        pendingTurns: rem > 0 ? rem : 1, underAttack: rem > 0 && !!state.underAttack,
         turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(state.players, pIdx)
       };
       EKRules.assertInvariant(state, next);
@@ -1510,6 +1543,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!Array.isArray(room.players)) {
         room.players = room.players && typeof room.players === "object" ? Object.values(room.players) : [];
       }
+      room.players = room.players.map(p => p && { ...p, hand: Object.values(p.hand || {}) });
       if (!Array.isArray(room.drawPile)) room.drawPile = room.drawPile && typeof room.drawPile === "object" ? Object.values(room.drawPile) : [];
       if (!Array.isArray(room.discard)) room.discard = room.discard && typeof room.discard === "object" ? Object.values(room.discard) : [];
       if (!Array.isArray(room.chat)) room.chat = room.chat && typeof room.chat === "object" ? Object.values(room.chat) : [];
@@ -1554,60 +1588,41 @@ document.addEventListener("DOMContentLoaded", () => {
       this.startStream(norm);
       return initial;
     }
+    async commit(code, fn) {
+      for (let tries = 0; tries < 6; tries++) {
+        const read = await fetch(this.url(code), { cache: "no-store", headers: { "X-Firebase-ETag": "true" } });
+        if (!read.ok) throw new Error(`Firebase read ${read.status}: check Rules`);
+        const etag = read.headers.get("ETag");
+        const room = this.normalizeRoom(code, await read.json());
+        if (!room) throw new Error("Room not found");
+        const next = fn(room);
+        if (!next || next === room) { this.emit(room); return room; }
+        const res = await fetch(this.url(code), {
+          method: "PUT", body: JSON.stringify(next),
+          headers: etag ? { "if-match": etag } : {}
+        });
+        if (res.status === 412) continue;
+        if (!res.ok) throw new Error(`Firebase write ${res.status}`);
+        this.emit(next);
+        return next;
+      }
+      throw new Error("Table is busy, try again");
+    }
     async joinRoom(code, player) {
       const norm = String(code || "").trim().toUpperCase();
-      const { data: room } = await this.fetchRoom(norm);
-      if (!room) throw new Error("Room not found");
+      const room = await this.commit(norm, r => {
+        if (r.players.some(p => p.id === player.id)) return r;
+        if (r.phase !== "LOBBY") throw new Error("Game already started");
+        return { ...r, version: (r.version || 1) + 1, players: [...r.players, player] };
+      });
       this.activeCode = norm;
-      if (!room.players.some(p => p.id === player.id)) {
-        room.players = [...room.players, player];
-        room.version = (room.version || 1) + 1;
-        this.emit(room);
-        const res = await fetch(this.url(norm), {
-          method: "PUT",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(room)
-        });
-        if (res.status === 401 || res.status === 403) throw new Error("Firebase 401/403: check Rules");
-        if (!res.ok) throw new Error(`Firebase join ${res.status}`);
-      } else {
-        this.emit(room);
-      }
       this.startStream(norm);
       return room;
     }
-    async mutate(fn) {
-      const prev = this.state;
-      const code = prev?.code || this.activeCode;
-      if (!code || !prev) return;
-      let optimistic;
-      try {
-        optimistic = fn(prev);
-      } catch (e) {
-        toast(e.message);
-        return this.state;
-      }
-      if (!optimistic) return this.state;
-      this.emit(optimistic);
-      this.q = this.q.then(async () => {
-        const res = await fetch(this.url(code), {
-          method: "PUT",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(optimistic)
-        });
-        if (res.status === 401 || res.status === 403) {
-          this.stopStream();
-          throw new Error("Firebase 401/403: check Rules");
-        }
-        if (!res.ok) throw new Error(`Sync error ${res.status}`);
-        return optimistic;
-      }).catch(err => {
-        toast(err.message);
-        this.fetchRoom(code).then(({ data }) => { if (data) this.emit(data); }).catch(() => {});
-        return this.state;
-      });
+    mutate(fn) {
+      const code = this.state?.code || this.activeCode;
+      if (!code) return Promise.resolve();
+      this.q = this.q.then(() => this.commit(code, fn)).catch(err => { toast(err.message); return this.state; });
       return this.q;
     }
     stopStream() {
@@ -1748,12 +1763,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       botTimer = setTimeout(() => {
         if (!state || state.phase !== "NOPE_WINDOW") return;
-        const noper = state.players.find(p => p.isBot && p.alive && p.id !== state.pendingAction?.actorId && p.hand.some(c => c.type === "NOPE"));
-        if (noper && noper.botStyle === "chaos-nope" && Math.random() < 0.25) {
-          transport.mutate(x => EKRules.nopeAction(x, noper.id));
-        } else if (Date.now() >= state.nopeWindow.expiresAt) {
-          transport.mutate(x => EKRules.resolvePendingAction(x));
-        }
+        const act = state.pendingAction, noped = act.nopeCount % 2 === 1;
+        const noper = state.players.find(p => p.isBot && p.alive && p.id !== act.lastNoper && p.hand.some(c => c.type === "NOPE")
+          && (noped ? p.id === act.actorId : p.id !== act.actorId && (p.id === act.targetId || p.botStyle === "chaos-nope")));
+        if (noper && Math.random() < (noper.botStyle === "chaos-nope" ? 0.5 : 0.35)) transport.mutate(x => EKRules.nopeAction(x, noper.id));
+        else transport.mutate(x => EKRules.resolvePendingAction(x));
       }, Math.max(120, s.nopeWindow.expiresAt - Date.now()));
       return;
     }
@@ -2649,6 +2663,24 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+</script>
+<script>
+/* Plain-language help for the selected card */
+(() => {
+  const row = document.getElementById("handRow"), help = document.getElementById("cardHelp");
+  const rules = [[/attack/i,"End your turn without drawing. The next player takes two turns."],[/skip/i,"End one turn without drawing."],
+    [/bottom/i,"Draw from the bottom of the deck instead of the top."],[/shuffle/i,"Shuffle the draw pile."],[/favor/i,"Pick a player. They choose a card to give you."],
+    [/alter/i,"Look at the top three cards and put them in any order."],[/future/i,"Peek at the top three cards."],[/nope/i,"Cancels another action. Use it while the timer runs."],
+    [/defuse/i,"Used automatically when you draw a bomb."],[/cat/i,"Match two to steal a random card, or three to ask for a card by name."]];
+  const update = () => {
+    const picked = [...row.querySelectorAll(".ek-card.sel")];
+    const name = picked.length ? (picked[0].querySelector(".ek-title") || picked[0]).textContent.trim() : "";
+    const rule = rules.find(r => r[0].test(name));
+    const text = !picked.length ? "Tap a card to see what it does." : picked.length > 1 ? picked.length + " cards selected." : rule ? name + ": " + rule[1] : name;
+    if (help.textContent !== text) help.textContent = text;
+  };
+  new MutationObserver(update).observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+})();
 </script>
 </body>
 </html>
