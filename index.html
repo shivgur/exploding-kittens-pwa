@@ -797,6 +797,32 @@ body.playing .topbar{display:none}body.playing.showbar .topbar{display:flex}
 #got{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:rgba(20,16,40,.88);color:#fff;text-align:center}
 #got h2,#got p{margin:0}#got .ek-card{width:200px;height:290px;flex:none}#got .ek-quip{font-size:.85rem}#got .btn{width:200px;min-height:52px}
 #attackNote{position:fixed;left:12px;right:12px;top:22dvh;margin:auto;max-width:520px;z-index:130;pointer-events:none;background:#f0473a;color:#fff;border:4px solid #fff;border-radius:20px;padding:18px 14px;text-align:center;font-size:1.35rem;font-weight:950;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+/* compact notices */
+.turn-hub{padding:4px 10px!important;min-height:0!important}
+.turn-who{font-size:.9rem!important;line-height:1.2}
+.turn-action-line{font-size:.7rem!important;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#nopeCard{top:calc(env(safe-area-inset-top,0px) + 104px)!important;bottom:auto!important;left:8px!important;right:8px!important;max-width:460px;padding:7px 10px!important;gap:5px!important;border-radius:14px!important;box-shadow:0 6px 18px rgba(0,0,0,.45)!important}
+#nopeCard .nope-title{font-size:.82rem!important}
+#nopeCard .nope-sub{font-size:.7rem!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nopeCard .nope-sec{font-size:.7rem!important}
+#nopeCard .nope-timer-track{height:4px!important;margin-top:3px!important}
+#nopeCard .row .btn{min-height:36px!important;height:36px;padding:0 10px!important;font-size:.82rem!important}
+#attackNote{top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding:7px 12px!important;font-size:.85rem!important;border-width:2px!important;border-radius:999px!important;max-width:420px}
+
+/* v56 premium motion */
+html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d0b1d)!important}
+.btn,.fab,.pile,.ek-card{transition:transform .22s cubic-bezier(.2,1.6,.4,1),box-shadow .22s,filter .22s}
+.btn:active,.fab:active,#fabs>button:active{transform:scale(.93)!important}
+.topbar,.turn-hub,.dock,.seat{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.dock{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(13,11,29,.82))!important;border:1px solid rgba(255,214,120,.35)!important;border-bottom:0!important}
+.turn-hub{border-color:rgba(255,214,120,.55)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.turn-hub.is-my-turn{box-shadow:0 0 0 2px #ffd678,0 0 28px rgba(255,201,60,.55)!important}
+.pile{box-shadow:0 18px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,214,120,.5)!important}
+.pile.draw{background:linear-gradient(155deg,#ff6b57,#d92c3f 60%,#98183a)!important}
+.rummy-hand .ek-card{box-shadow:0 10px 18px rgba(0,0,0,.4)}
+.rummy-hand .ek-card.sel{box-shadow:0 0 0 3px #ffd678,0 18px 28px rgba(0,0,0,.5)!important}
+.card-box,#sheet{box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.fx-bit{position:fixed;z-index:300;pointer-events:none;width:9px;height:14px;border-radius:2px}
 </style>
 </h    .ek-hero-stage {
       position: relative;
@@ -1351,7 +1377,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.phase !== "PLAYING" || pIdx !== state.turnIndex) return state;
       const actor = state.players[pIdx];
       const picked = [...new Set(cardIds)].map(id => actor.hand.find(c => c.id === id));
-      if (!EKRules.isFive(picked) || !state.discard.some(c => c.id === wantId)) return state;
+      if (!EKRules.isFive(picked) || !state.discard.some(c => c.id === wantId && c.type !== "EXPLODING_KITTEN")) return state;
       const action = { id: EKRules.uid(), actorId, type: "FIVE", wantId, nopeCount: 0 };
       const now = Date.now();
       const next = {
@@ -1530,8 +1556,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const targetIdx = act.type === "ATTACK"
           ? EKRules.nextAlive(next.players, actorIdx)
           : next.players.findIndex(p => p.id === act.targetId);
-        const wasStacked = !!(state.underAttack && (state.attackDraws || state.pendingTurns) > 1);
-        const baseDraws = wasStacked ? Math.max(2, Number(state.attackDraws ?? state.pendingTurns) || 0) : 0;
+        const wasStacked = !!state.underAttack;
+        const baseDraws = wasStacked ? state.pendingTurns : 0;
         const attackDraws = wasStacked ? baseDraws + 2 : 2;
         next.turnIndex = targetIdx;
         next.attackDraws = attackDraws;
@@ -1776,7 +1802,7 @@ document.addEventListener("DOMContentLoaded", () => {
         pendingTurns: rem > 0 ? rem : 1,
         attackDraws: nextAttackDraws,
         attackStacked: nextAttackDraws > 2,
-        underAttack: nextAttackDraws > 0,
+        underAttack: rem > 0 && !!state.underAttack,
         turnIndex: rem > 0 ? pIdx : EKRules.nextAlive(state.players, pIdx)
       };
       EKRules.assertInvariant(state, next);
@@ -2123,7 +2149,7 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (s.phase === "DEFUSE_INSERT") need = `${name(s.pendingBomb?.playerId)}: hide the bomb in the deck.`;
     else if (s.phase === "ALTER_FUTURE") need = `${name(s.privatePeek?.playerId)}: reorder the top cards.`;
     document.getElementById("turnWho").textContent = who;
-    document.getElementById("turnAction").textContent = need + (s.log?.length ? "  Last: " + s.log[s.log.length - 1] : "");
+    document.getElementById("turnAction").textContent = need;
     const key = mine ? "me" + s.turnIndex : "";
     if (key && key !== lastTurnKey) vibrate(200);
     lastTurnKey = key;
@@ -2814,7 +2840,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnPair").addEventListener("click", () => {
     const ids = [...selected];
     if (ids.length === 5) {
-      const byType = [...new Map(state.discard.map(c => [c.type, c])).values()];
+      const byType = [...new Map(state.discard.filter(c => c.type !== "EXPLODING_KITTEN").map(c => [c.type, c])).values()];
       openSheet(`<h3>Take a card from the discard pile</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${byType.map(c => `<button type="button" class="btn" data-want="${c.id}">${escHtml(CARD_META[c.type]?.name || c.type)}</button>`).join("")}</div>`);
       document.querySelectorAll("[data-want]").forEach(b => b.addEventListener("click", () => {
         closeSheet(); selected.clear();
@@ -3223,6 +3249,77 @@ new MutationObserver((_, obs) => {
     }).catch(() => {});
   };
 }).observe(document.body, { childList: true });
+</script>
+<script>
+/* Motion layer: visual only, never touches game state */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+  const $ = id => document.getElementById(id), spring = "cubic-bezier(.2,1.25,.35,1)";
+  const move = (el, frames, ms, delay) => el.animate(frames, { duration: ms, delay: delay || 0, easing: spring, fill: "backwards", composite: "add" });
+  /* hand: new cards fly in from the deck, the rest glide into place */
+  const hand = $("handRow"), draw = $("drawBtn");
+  let spots = new Map();
+  const measure = () => new Map([...hand.querySelectorAll("[data-cid]")].map(c => [c.dataset.cid, c.getBoundingClientRect()]));
+  new MutationObserver(() => {
+    const before = spots, from = draw.getBoundingClientRect();
+    let n = 0;
+    hand.querySelectorAll("[data-cid]").forEach(c => {
+      const now = c.getBoundingClientRect(), old = before.get(c.dataset.cid);
+      if (!now.width) return;
+      if (old) { if (Math.abs(old.left - now.left) > 2) move(c, [{ transform: `translateX(${old.left - now.left}px)` }, { transform: "none" }], 420); }
+      else if (from.width) move(c, [{ transform: `translate(${from.left - now.left}px,${from.top - now.top}px) rotate(-18deg) scale(.7)`, opacity: 0 }, { transform: "none", opacity: 1 }], 620, Math.min(n++ * 70, 560));
+    });
+    spots = measure();
+  }).observe(hand, { childList: true });
+  hand.addEventListener("scroll", () => { spots = measure(); }, { passive: true });
+  /* discard: the played card slams onto the pile */
+  let last = "";
+  const pile = $("discardSlot");
+  new MutationObserver(() => {
+    const key = pile.textContent.trim();
+    if (key !== last && pile.firstElementChild) move(pile.firstElementChild, [{ transform: "translateY(120px) scale(1.35) rotate(14deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 480);
+    last = key;
+  }).observe(pile, { childList: true, subtree: true });
+  /* deck breathes, turn banner sweeps in, screens and sheets glide */
+  draw.animate([{ translate: "0 0" }, { translate: "0 -7px" }, { translate: "0 0" }], { duration: 3200, iterations: Infinity, easing: "ease-in-out" });
+  let who = "";
+  new MutationObserver(() => {
+    const t = $("turnWho").textContent;
+    if (t !== who) move($("turnHub"), [{ transform: "translateX(-40px)", opacity: .2 }, { transform: "none", opacity: 1 }], 450);
+    who = t;
+  }).observe($("turnWho"), { childList: true, characterData: true, subtree: true });
+  ["homeView", "lobbyView", "tableView"].map($).filter(Boolean).forEach(v => {
+    let shown = v.style.display !== "none";
+    new MutationObserver(() => {
+      const on = v.style.display !== "none";
+      if (on && !shown) move(v, [{ transform: "translateY(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], 500);
+      shown = on;
+    }).observe(v, { attributes: true, attributeFilter: ["style", "class"] });
+  });
+  let open = false;
+  new MutationObserver(() => {
+    const on = $("overlay").classList.contains("open");
+    if (on && !open) move($("sheet"), [{ transform: "translateY(60px) scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], 420);
+    open = on;
+  }).observe($("overlay"), { attributes: true, attributeFilter: ["class"] });
+  /* explosion: shake and burst when a player goes out */
+  let outs = 0;
+  new MutationObserver(() => {
+    const now = ($("seatsGrid").textContent.match(/OUT/g) || []).length;
+    if (now > outs) {
+      move(document.querySelector(".app"), [0, -14, 12, -9, 7, -4, 0].map(x => ({ transform: `translateX(${x}px)` })), 600);
+      for (let i = 0; i < 40; i++) {
+        const b = document.createElement("i");
+        b.className = "fx-bit";
+        b.style.cssText = `left:50vw;top:42vh;background:hsl(${i * 37},90%,60%)`;
+        document.body.appendChild(b);
+        const a = Math.random() * 6.28, r = 90 + Math.random() * 220;
+        b.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 140}px) rotate(${r * 4}deg)`, opacity: 0 }], { duration: 1100, easing: "cubic-bezier(.1,.8,.3,1)" }).onfinish = () => b.remove();
+      }
+    }
+    outs = now;
+  }).observe($("seatsGrid"), { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
