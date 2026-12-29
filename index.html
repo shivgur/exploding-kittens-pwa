@@ -1027,6 +1027,78 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
     }
     .rematch-pill.ok { border-color: #22c55e; color: #86efac; }
     .rematch-pill.no { border-color: #ef4444; color: #fca5a5; }
+  
+    body.owner #btnRootDiag { display: inline-flex !important; }
+    .root-diag-pre {
+      background: #0c0a08; color: #f5d87e; border: 1px solid rgba(212,175,55,0.4);
+      border-radius: 12px; padding: 10px; font-size: 0.72rem; overflow-x: auto; white-space: pre-wrap;
+    }
+  
+    /* === v66 Collector Edition Finesse & Premium Polish === */
+    :root {
+      --ek-gold: #d4af37;
+      --ek-gold-bright: #f7e39c;
+      --ek-obsidian: #0d0b09;
+      --ek-surface: rgba(18, 15, 13, 0.92);
+    }
+    .topbar {
+      background: linear-gradient(180deg, rgba(26, 22, 18, 0.94), rgba(13, 11, 9, 0.96)) !important;
+      border: 1px solid rgba(212, 175, 55, 0.42) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(247, 227, 156, 0.16) !important;
+    }
+    #buildVerPill {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(247, 227, 156, 0.12)) !important;
+      color: var(--ek-gold-bright) !important;
+      border: 1px solid rgba(212, 175, 55, 0.65) !important;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+    .turn-hub {
+      background: linear-gradient(180deg, rgba(25, 21, 17, 0.92), rgba(14, 11, 9, 0.95)) !important;
+      border: 1px solid rgba(212, 175, 55, 0.35) !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(247, 227, 156, 0.12) !important;
+    }
+    .dock {
+      background: linear-gradient(180deg, rgba(24, 20, 16, 0.92), rgba(10, 8, 7, 0.98)) !important;
+      border-top: 1px solid rgba(212, 175, 55, 0.45) !important;
+      box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.55) !important;
+    }
+    .ek-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+    }
+    .ek-card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 175, 55, 0.55);
+    }
+    .ek-card.selected, .ek-card.picked {
+      border-color: var(--ek-gold-bright) !important;
+      box-shadow: 0 18px 36px rgba(212, 175, 55, 0.26), 0 0 0 2px rgba(247, 227, 156, 0.7) !important;
+    }
+    #nopeCard {
+      background: linear-gradient(145deg, rgba(26, 12, 14, 0.97), rgba(14, 11, 9, 0.98)) !important;
+      border: 1.5px solid rgba(212, 175, 55, 0.65) !important;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72), 0 0 28px rgba(220, 38, 38, 0.22) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #e5c158, #b8891e) !important;
+      color: #14100d !important;
+      border: 1px solid rgba(255, 240, 185, 0.55) !important;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .btn.primary:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+    .sheet {
+      border: 1px solid rgba(212, 175, 55, 0.38) !important;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ek-card, .ek-card:hover, .btn.primary { transition: none !important; transform: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -1047,6 +1119,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span>💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v66</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1056,6 +1129,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
         <button type="button" class="btn sm cyan" id="btnGuide">📖 Rules</button>
         <button type="button" class="btn sm ghost" id="btnCards">🃏 Card Gallery</button>
         <button type="button" class="btn sm ghost" id="btnDB">🔥 Firebase DB</button>
+          <button type="button" class="btn sm ghost" id="btnRootDiag" style="display:none">🛡️ Root Diag</button>
         <button type="button" class="btn sm ghost" id="btnQA">🧪 Run QA</button>
         <button type="button" class="btn sm ghost" id="btnLobbyMenu">🏠 Lobby</button>
       </div>
@@ -1618,7 +1692,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ...state, version: state.version + 1, players,
         discard: [...state.discard, nopeCard],
         pendingAction: { ...act, nopeCount, lastNoper: actorId, lastNoperName: p.name, allowed: [] },
-        nopeWindow: { actionId: act.id, startedAt: now, expiresAt: now + 10000 },
+        nopeWindow: { actionId: act.id, startedAt: now, expiresAt: now + 12000 },
         lastNope: {
           id: EKRules.uid(),
           noperId: actorId,
@@ -1878,12 +1952,22 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     },
     drawCard(state, actorId) {
-      if (state.phase !== "PLAYING" || state.drawPile.length === 0) return state;
+      if (state.phase !== "PLAYING") return state;
       const pIdx = state.players.findIndex(p => p.id === actorId);
       if (pIdx !== state.turnIndex) return state;
-      const drawPile = state.drawPile.slice();
+      let drawPile = state.drawPile.slice();
+      let discard = state.discard.slice();
+      let log = state.log || [];
+      if (drawPile.length === 0) {
+        const recyclable = discard.filter(c => c.type !== "EXPLODING_KITTEN");
+        if (recyclable.length === 0) return state;
+        const bombs = discard.filter(c => c.type === "EXPLODING_KITTEN");
+        drawPile = EKRules.shuffle(recyclable);
+        discard = bombs;
+        log = [...log.slice(-20), `♻️ Draw pile empty — reshuffled ${drawPile.length} discard cards (bombs excluded).`];
+      }
       const drawn = drawPile.pop();
-      const next = EKRules.applyDrawnCard({ ...state, drawPile }, pIdx, drawn);
+      const next = EKRules.applyDrawnCard({ ...state, drawPile, discard, log }, pIdx, drawn);
       EKRules.assertInvariant(state, next);
       return next;
     },
@@ -2197,7 +2281,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const prob = noped ? (noper?.id === act.actorId ? 0.65 : 0.25) : (noper?.botStyle === "chaos-nope" ? 0.5 : 0.35);
         if (noper && Math.random() < prob) mutate(x => EKRules.nopeAction(x, noper.id));
         else mutate(x => EKRules.resolvePendingAction(x));
-      }, (EKRules.waitingOn(s).length ? Math.max(120, s.nopeWindow.expiresAt - Date.now()) : ((s.pendingAction && (s.pendingAction.nopeCount || 0) % 2 === 1) ? 1600 : 900)) + backup);
+      }, (EKRules.waitingOn(s).length ? Math.max(120, s.nopeWindow.expiresAt - Date.now()) : ((s.pendingAction && (s.pendingAction.nopeCount || 0) % 2 === 1) ? 2200 : 900)) + backup);
       return;
     }
 
@@ -2587,9 +2671,10 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "Play NOPE to counter (YUP!) and push it through, or Allow."
           : "Play NOPE to cancel it, or Allow to continue.";
         const isActor = next.pendingAction.actorId === profile.id;
+        const isLastNoper = next.pendingAction.lastNoper === profile.id;
         const hasNopeCard = me.alive && me.hand.some(c => c.type === "NOPE");
-        const canCounterNope = isActor && isCurrentlyNoped && hasNopeCard;
-        const canOpponentNope = !isActor && hasNopeCard;
+        const canCounterNope = isCurrentlyNoped && !isLastNoper && hasNopeCard;
+        const canOpponentNope = !isActor && !isLastNoper && hasNopeCard;
         const showNopeBtn = canOpponentNope || canCounterNope;
         // Only show "Allow" BEFORE a NOPE is played (never ask to "Allow" again after a NOPE)
         const showAllowBtn = !isActor && !isCurrentlyNoped && me.alive;
@@ -3684,6 +3769,78 @@ new MutationObserver((_, obs) => {
     if (btnNo) btnNo.disabled = myVote === "no";
     if (btnFinalize) btnFinalize.style.display = (prof && st.hostId === prof.id) ? "inline-flex" : "none";
   }, 250);
+})();
+</script>
+<script>
+(() => {
+  const BUILD_VER = "v66";
+  const verPill = document.getElementById("buildVerPill");
+  if (verPill) verPill.textContent = BUILD_VER;
+
+  const diagBtn = document.getElementById("btnRootDiag");
+  function renderRootDiag() {
+    if (!window.isOwner || !isOwner()) return;
+    const st = window.state || {};
+    const pa = st.pendingAction || null;
+    const waiting = (window.EKRules && typeof EKRules.waitingOn === "function" && st.pendingAction)
+      ? EKRules.waitingOn(st).map(p => `${p.name}(${p.id})`) : [];
+    const totalNow = (window.EKRules && typeof EKRules.totalCards === "function" && st.players)
+      ? EKRules.totalCards(st) : null;
+    const payload = {
+      build: BUILD_VER,
+      nopeChain: (typeof NOPE_CHAIN !== "undefined") ? NOPE_CHAIN : null,
+      mode: window.profile?.mode || null,
+      room: st.code || window.transport?.activeCode || null,
+      version: st.version ?? null,
+      phase: st.phase || null,
+      turnIndex: st.turnIndex ?? null,
+      hostId: st.hostId || null,
+      myId: window.profile?.id || null,
+      drawPile: st.drawPile?.length ?? null,
+      discard: st.discard?.length ?? null,
+      cardSum: totalNow !== null ? `${totalNow}/${st.expectedTotal ?? "?"}` : null,
+      pendingAction: pa ? {
+        id: pa.id, actorId: pa.actorId, type: pa.type, targetId: pa.targetId || null,
+        nopeCount: pa.nopeCount || 0, lastNoper: pa.lastNoper || null,
+        allowed: pa.allowed || []
+      } : null,
+      waitingOn: waiting,
+      nopeWindow: st.nopeWindow || null
+    };
+    if (typeof openSheet === "function") {
+      openSheet(`
+        <h3 style="margin:0 0 8px">🛡️ Root Admin Diagnostics (${BUILD_VER})</h3>
+        <pre class="root-diag-pre">${escHtml(JSON.stringify(payload, null, 2))}</pre>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button type="button" class="btn sm primary" id="rootGrantNope">+1 NOPE (Me)</button>
+          <button type="button" class="btn sm ghost" id="rootResolveNow">Resolve Window</button>
+          <button type="button" class="btn sm danger" id="rootLockAdmin">Lock Root</button>
+        </div>
+      `);
+      document.getElementById("rootGrantNope")?.addEventListener("click", () => {
+        if (!window.transport || !window.profile) return;
+        transport.mutate(x => ({
+          ...x, version: (x.version || 0) + 1,
+          players: (x.players || []).map(p => p.id === profile.id
+            ? { ...p, hand: [...(p.hand || []), { id: EKRules.uid(), type: "NOPE" }] } : p)
+        }));
+        setTimeout(renderRootDiag, 120);
+      });
+      document.getElementById("rootResolveNow")?.addEventListener("click", () => {
+        if (!window.transport || !window.EKRules) return;
+        transport.mutate(x => EKRules.resolvePendingAction(x));
+        setTimeout(renderRootDiag, 120);
+      });
+      document.getElementById("rootLockAdmin")?.addEventListener("click", () => {
+        try { localStorage.removeItem("ekAdmin"); } catch {}
+        document.body.classList.remove("owner");
+        if (typeof closeSheet === "function") closeSheet();
+        if (typeof toast === "function") toast("Root locked");
+      });
+    }
+  }
+  if (diagBtn) diagBtn.addEventListener("click", renderRootDiag);
+  window.ekRootDiag = renderRootDiag;
 })();
 </script>
 </body>
