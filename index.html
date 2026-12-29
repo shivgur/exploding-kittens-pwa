@@ -1099,6 +1099,16 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
     @media (prefers-reduced-motion: reduce) {
       .ek-card, .ek-card:hover, .btn.primary { transition: none !important; transform: none !important; }
     }
+  
+    /* Fix topbar brand contrast on dark obsidian header */
+    .topbar .brand,
+    .topbar .brand > span:first-child {
+      color: #f7e39c !important;
+      -webkit-text-fill-color: #f7e39c !important;
+      opacity: 1 !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      font-weight: 900;
+    }
   </style>
 </head>
 <body>
