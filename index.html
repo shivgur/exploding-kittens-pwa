@@ -1131,7 +1131,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v68</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v68a</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -3829,7 +3829,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v68";
+  const BUILD_VER = "v68a";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -3900,7 +3900,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v68">
+<style id="ek-contrast-override-v68a">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -3962,6 +3962,39 @@ new MutationObserver((_, obs) => {
   .seat.dead {
     opacity: 0.42 !important;
     filter: grayscale(0.8) !important;
+  }
+
+  /* === v68a Seat Name Contrast Fix === */
+  .seat-name,
+  .seat .seat-name,
+  .seat.me .seat-name,
+  .seat.next-up .seat-name,
+  .seat.dead .seat-name {
+    color: #f8f5ec !important;
+    -webkit-text-fill-color: #f8f5ec !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
+    font-weight: 800 !important;
+  }
+  .seat.turn .seat-name,
+  .seat.turn .seat-count,
+  .seat.turn .seat-sub {
+    color: #18140d !important;
+    -webkit-text-fill-color: #18140d !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+  }
+  .seat.dead .seat-name,
+  .seat.dead .seat-sub {
+    color: #d6d0c4 !important;
+    -webkit-text-fill-color: #d6d0c4 !important;
+    opacity: 0.78 !important;
+  }
+  .seat-sub,
+  .seat-count {
+    color: #f5d87e !important;
+    -webkit-text-fill-color: #f5d87e !important;
+    opacity: 1 !important;
   }
 </style>
 
