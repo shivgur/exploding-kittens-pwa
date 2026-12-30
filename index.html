@@ -1110,7 +1110,8 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
       font-weight: 900;
     }
-  </style>
+  #nopeCard.nope-hide{display:none!important}
+</style>
 </head>
 <body>
 <div class="ember-layer" aria-hidden="true">
@@ -1717,16 +1718,26 @@ document.addEventListener("DOMContentLoaded", () => {
       EKRules.assertInvariant(state, next);
       return NOPE_CHAIN ? next : EKRules.resolvePendingAction(next);
     },
+    canNope(state, p) {
+      const a = state.pendingAction;
+      if (!a || !p.alive || a.lastNoper === p.id || !p.hand.some(c => c.type === "NOPE")) return false;
+      return (a.nopeCount || 0) % 2 === 1 || p.id !== a.actorId;
+    },
     waitingOn(state) {
       const a = state.pendingAction;
+      return a ? state.players.filter(p => !p.isBot && !(a.allowed || []).includes(p.id) && EKRules.canNope(state, p)) : [];
+    },
+    botNopers(state) {
+      const a = state.pendingAction;
       if (!a) return [];
-      const isNoped = (a.nopeCount || 0) % 2 === 1;
-      return state.players.filter(p => {
-        if (!p.alive || p.isBot) return false;
-        if ((a.allowed || []).includes(p.id)) return false;
-        if (p.id === a.actorId) return isNoped && a.lastNoper !== p.id && p.hand.some(c => c.type === "NOPE");
-        return true;
-      });
+      const noped = (a.nopeCount || 0) % 2 === 1;
+      return state.players.filter(p => p.isBot && EKRules.canNope(state, p)
+        && (p.botStyle === "chaos-nope" || p.id === (noped ? a.actorId : a.targetId)));
+    },
+    // nobody can answer: carry the action out now, no timer
+    settle(state) {
+      if (state.phase !== "NOPE_WINDOW" || EKRules.waitingOn(state).length || EKRules.botNopers(state).length) return state;
+      return EKRules.resolvePendingAction(state);
     },
     allowAction(state, id) {
       if (state.phase !== "NOPE_WINDOW" || !EKRules.waitingOn(state).some(p => p.id === id)) return state;
@@ -2052,6 +2063,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  for (const fn of ["playCard", "playCatPair", "playCatTrio", "playFive", "nopeAction", "allowAction"]) {
+    const run = EKRules[fn];
+    if (!run) continue;
+    EKRules[fn] = (state, ...args) => {
+      const next = run.call(EKRules, state, ...args);
+      return next === state ? state : EKRules.settle(next);
+    };
+  }
+  // each phone times the window with its own clock, so clock differences don't matter
+  let winKey = "", winEnd = 0;
+  function windowEnd(s) {
+    const w = s.nopeWindow, key = `${w.actionId}:${s.pendingAction?.nopeCount || 0}`;
+    if (key !== winKey) { winKey = key; winEnd = Date.now() + Math.max(500, w.expiresAt - w.startedAt || 12000); }
+    return winEnd;
+  }
   class LocalBotTransport {
     constructor() { this.state = null; this.subs = new Set(); this.q = Promise.resolve(); }
     subscribe(fn) { this.subs.add(fn); if (this.state) fn(this.state); return () => this.subs.delete(fn); }
@@ -2273,12 +2299,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (s.phase === "NOPE_WINDOW" && s.nopeWindow) {
       const start = s.nopeWindow.startedAt || (s.nopeWindow.expiresAt - 12000);
       const total = Math.max(500, s.nopeWindow.expiresAt - start);
+      const end = windowEnd(s);
       nopeTick = setInterval(() => {
         const bar = document.getElementById("nopeBar");
         if (!bar || !state?.nopeWindow) return;
-        const remMs = Math.max(0, state.nopeWindow.expiresAt - Date.now());
-        const pct = Math.max(0, Math.min(100, (remMs / total) * 100));
-        bar.style.width = pct + "%";
+        const remMs = Math.max(0, end - Date.now());
+        bar.style.width = Math.max(0, Math.min(100, (remMs / total) * 100)) + "%";
         const secEl = document.getElementById("nopeSec");
         if (secEl) secEl.textContent = (remMs / 1000).toFixed(1) + "s";
       }, 80);
@@ -2286,13 +2312,12 @@ document.addEventListener("DOMContentLoaded", () => {
       botTimer = setTimeout(() => {
         if (!state || state.phase !== "NOPE_WINDOW") return;
         const act = state.pendingAction, noped = act.nopeCount % 2 === 1;
-        const candidates = state.players.filter(p => p.isBot && p.alive && p.id !== act.lastNoper && p.hand.some(c => c.type === "NOPE")
-          && (noped ? (p.id === act.actorId || p.botStyle === "chaos-nope") : p.id !== act.actorId && (p.id === act.targetId || p.botStyle === "chaos-nope")));
+        const candidates = EKRules.botNopers(state);
         const noper = candidates.length ? candidates[EKRules.randInt(candidates.length)] : null;
         const prob = noped ? (noper?.id === act.actorId ? 0.65 : 0.25) : (noper?.botStyle === "chaos-nope" ? 0.5 : 0.35);
         if (noper && Math.random() < prob) mutate(x => EKRules.nopeAction(x, noper.id));
         else mutate(x => EKRules.resolvePendingAction(x));
-      }, (EKRules.waitingOn(s).length ? Math.max(120, s.nopeWindow.expiresAt - Date.now()) : ((s.pendingAction && (s.pendingAction.nopeCount || 0) % 2 === 1) ? 2200 : 900)) + backup);
+      }, (EKRules.waitingOn(s).length ? Math.max(120, end - Date.now()) : 700) + backup);
       return;
     }
 
@@ -2386,8 +2411,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const label = a.type === "NOPE" ? "🚫 NOPE (cancel 1 attack turn)" : a.type === "ATTACK" ? "⚔️ Attack" : a.type === "TARGETED_ATTACK" ? "🎯 Targeted Attack" : a.type === "FIVE" ? "5 different cards" : a.type.startsWith("CAT_") ? "a combo" : CARD_META[a.type]?.name || "a card";
       document.getElementById("nopeTitle").textContent = `${real(a.actorId)} played ${label}` + (victim ? ` on ${victim === profile.id ? "YOU" : real(victim)}` : "");
       document.getElementById("nopeSub").textContent = need;
-      document.getElementById("btnResolve").style.display = iWait ? "" : "none";
-      document.getElementById("btnNope").style.display = iWait && me?.hand.some(c => c.type === "NOPE") ? "" : "none";
+      document.getElementById("nopeCard").classList.toggle("nope-hide", !iWait);
+      const noped = (a.nopeCount || 0) % 2 === 1;
+      if (noped) document.getElementById("nopeTitle").textContent = `🚫 ${real(a.lastNoper)} noped! ${real(a.actorId)}'s card is blocked`;
+      const yes = document.getElementById("btnResolve"), no = document.getElementById("btnNope");
+      yes.textContent = noped ? "Let it be" : "Allow";
+      no.textContent = noped ? "⚡ Counter-NOPE" : "🚫 NOPE!";
+      yes.style.display = no.style.display = iWait ? "inline-flex" : "none";
     } else if (s.phase === "FAVOR_GIVE") need = `${name(s.pendingFavor?.fromId)}: choose a card to give.`;
     else if (s.phase === "PAIR_STEAL") need = `${name(s.pendingSteal?.thiefId)}: pick a hidden card.`;
     else if (s.phase === "DEFUSE_INSERT") need = `${name(s.pendingBomb?.playerId)}: hide the bomb in the deck.`;
@@ -3110,8 +3140,18 @@ document.addEventListener("DOMContentLoaded", () => {
     pendingFavorIds = null;
     document.getElementById("targetBar").classList.remove("show");
   });
-  document.getElementById("btnNope").addEventListener("click", () => { AudioFX.nope(); transport.mutate(x => EKRules.nopeAction(x, profile.id)); });
-  document.getElementById("btnResolve").addEventListener("click", () => transport.mutate(x => EKRules.allowAction(x, profile.id)));
+  document.getElementById("btnNope").addEventListener("click", () => { AudioFX.nope(); answer("nopeAction"); });
+  document.getElementById("btnResolve").addEventListener("click", () => answer("allowAction"));
+  function answer(kind) {
+    const a = state?.pendingAction;
+    if (!a) return;
+    const id = a.id, count = a.nopeCount || 0;
+    transport.mutate(x => {
+      if (x.pendingAction?.id === id && (x.pendingAction.nopeCount || 0) === count) return EKRules[kind](x, profile.id);
+      toast("Someone was faster. Check again.");
+      return x;
+    });
+  }
   
   const topMenuBtn = document.getElementById("btnMenuToggle");
   const topMenuDrop = document.getElementById("topMenuDropdown");
