@@ -541,9 +541,10 @@
       animation: none;
     }
     .seat.next-up {
-      opacity: 0.95;
-      background: #e0f2fe;
-      border-color: #0284c7;
+      opacity: 0.98;
+      background: linear-gradient(160deg, rgba(16, 48, 74, 0.95), rgba(14, 28, 44, 0.97));
+      border-color: #38bdf8;
+      color: #f8f5ec;
     }
     .seat.dead {
       opacity: 0.35;
@@ -569,7 +570,8 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: var(--ink);
+      color: #f8f5ec;
+      -webkit-text-fill-color: #f8f5ec;
     }
     .seat-sub {
       display: flex;
@@ -1131,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v68a</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v68b</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -2600,7 +2602,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS || !isHost;
     for (const id of ["btnAddBot", "btnStartGame", "btnRematch"]) document.getElementById(id).classList.toggle("not-host", !isHost);
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
-      `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
+      `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name" style="color:#f8f5ec;-webkit-text-fill-color:#f8f5ec;opacity:1">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
     ).join("");
 
     if (inGame) {
@@ -2625,7 +2627,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="seat ${isNow ? "turn" : ""} ${isNext ? "next-up" : ""} ${p.id === profile.id ? "me" : ""} ${p.alive ? "" : "dead"}">
           <div class="seat-av">${avatarHtml(p)}</div>
           <div class="seat-meta">
-            <div class="seat-name">${escHtml(p.name)}${isMeTag}</div>
+            <div class="seat-name" style="color:${isNow ? '#18140d' : '#f8f5ec'};-webkit-text-fill-color:${isNow ? '#18140d' : '#f8f5ec'};opacity:1">${escHtml(p.name)}${isMeTag}</div>
             <div class="seat-sub"><span class="seat-count">${p.alive ? `🃏 ${p.hand.length}` : "💥 OUT"}</span>${dot}</div>
           </div>
         </div>`;
@@ -3829,7 +3831,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v68a";
+  const BUILD_VER = "v68b";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -3900,7 +3902,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v68a">
+<style id="ek-contrast-override-v68b">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
