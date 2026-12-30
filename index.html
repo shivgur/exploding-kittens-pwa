@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v68b</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v69</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1588,14 +1588,14 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     isCatPair(c1, c2) {
       if (!c1 || !c2 || c1.id === c2.id) return false;
-      if (c1.type === c2.type) return true;
-      return c1.type.startsWith("CAT_") && c2.type.startsWith("CAT_") && (c1.type === "CAT_FERAL" || c2.type === "CAT_FERAL");
+      if (!c1.type.startsWith("CAT_") || !c2.type.startsWith("CAT_")) return false;
+      return c1.type === c2.type || c1.type === "CAT_FERAL" || c2.type === "CAT_FERAL";
     },
     isCatTrio(cards) {
       if (!Array.isArray(cards) || cards.length !== 3 || cards.some(c => !c) || new Set(cards.map(c => c.id)).size !== 3) return false;
+      if (!cards.every(c => c.type.startsWith("CAT_"))) return false;
       const others = cards.filter(c => c.type !== "CAT_FERAL");
-      if (others.length < 3 && !others.every(c => c.type.startsWith("CAT_"))) return false;
-      return others.every(c => c.type === others[0].type);
+      return others.length === 0 || others.every(c => c.type === others[0].type);
     },
     isFive(cards) {
       return cards.length === 5 && cards.every(Boolean) && new Set(cards.map(c => c.type)).size === 5;
@@ -3831,7 +3831,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v68b";
+  const BUILD_VER = "v69";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -3902,7 +3902,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v68b">
+<style id="ek-contrast-override-v69">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
