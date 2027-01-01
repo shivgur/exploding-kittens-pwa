@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v73</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v76</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -2205,8 +2205,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     async commit(code, fn) {
       const norm = String(code || "").trim().toUpperCase();
+      if (this._committing) {
+        // Coalesce onto active commit chain without spawning duplicate offline retries
+        await this._committing.catch(() => {});
+      }
       let failure = null, found = false, seen = null;
-      const result = await this.timed(this.ref(norm).transaction(cur => {
+      const txPromise = this.ref(norm).transaction(cur => {
         failure = null;
         if (cur === null) { found = false; return null; }
         found = true;
@@ -2216,11 +2220,29 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!next || next === room) return;
           return JSON.parse(JSON.stringify(next));
         } catch (e) { failure = e; return; }
-      }, undefined, false));
+      }, undefined, false);
+      this._committing = txPromise.catch(() => {});
+      let result;
+      try {
+        result = await this.timed(txPromise);
+      } catch (err) {
+        // On timeout/disconnect, fetch latest server state once instead of replaying stale draw
+        try {
+          const snap = await this.ref(norm).get();
+          if (snap.exists()) {
+            const latest = this.normalizeRoom(norm, snap.val());
+            if (latest) this.emit(latest);
+            return latest;
+          }
+        } catch {}
+        throw err;
+      } finally {
+        this._committing = null;
+      }
       if (failure) throw failure;
       if (!found) throw new Error(`Room ${norm} not found. Check the code.`);
       const room = result.committed ? this.normalizeRoom(norm, result.snapshot.val()) : seen;
-      this.emit(room);
+      if (room) this.emit(room);
       return room;
     }
     async joinRoom(code, player) {
@@ -2234,10 +2256,33 @@ document.addEventListener("DOMContentLoaded", () => {
       this.startStream(norm);
       return room;
     }
-    mutate(fn) {
+    mutate(fn, opts = {}) {
       const code = this.state?.code || this.activeCode;
-      if (!code) return Promise.resolve();
-      this.q = Promise.resolve(this.q).then(() => this.commit(code, fn)).catch(err => { toast(err.message); return this.state; });
+      if (!code) return Promise.resolve(this.state);
+      const opId = opts.opId || null;
+      if (opId && this._recentOps?.has(opId)) return Promise.resolve(this.state);
+      if (!this._recentOps) this._recentOps = new Set();
+      if (opId) {
+        this._recentOps.add(opId);
+        if (this._recentOps.size > 120) {
+          const first = this._recentOps.values().next().value;
+          this._recentOps.delete(first);
+        }
+      }
+      const run = async () => {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          toast("Offline — waiting for connection");
+          return this.state;
+        }
+        return this.commit(code, fn);
+      };
+      this.q = Promise.resolve(this.q)
+        .catch(() => this.state)
+        .then(run)
+        .catch(err => {
+          toast(err?.message || "Sync failed");
+          return this.state;
+        });
       return this.q;
     }
     stopStream() {
@@ -2502,13 +2547,18 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => showAttack(next), 0);
     setTimeout(() => showGot(next), 0);
     setTimeout(() => showNow(next), 0);
+    if (!next || typeof next !== "object") return;
+    if (state && next.version === state.version && JSON.stringify(next.log) === JSON.stringify(state.log) && next.phase === state.phase && next.turnIndex === state.turnIndex && JSON.stringify(next.privatePeek || null) === JSON.stringify(state.privatePeek || null)) {
+      state = next;
+      return;
+    }
     const prevPhase = state?.phase, prevTurn = state?.turnIndex;
     const prevLog = state?.log?.[state.log.length - 1] || "";
     const newLog = next.log?.[next.log.length - 1] || "";
     state = next;
     if (prevPhase !== next.phase || prevTurn !== next.turnIndex) selected.clear();
 
-    if (newLog !== prevLog && newLog) {
+    if (newLog && newLog !== prevLog) {
       if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 Exploding Kitten!", "boom"); }
       else if (newLog.includes("NOPED ") || newLog.includes("NOPE!")) {
         const n = next.lastNope;
@@ -2521,6 +2571,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       else if (newLog.includes("defused")) showActionBanner("🧯 Defused", "defuse");
+      else if (newLog.includes("Alter Future")) showActionBanner("✨ Alter the Future!", "");
       else if (newLog.includes("Attack") && next.lastAttack) {
         const atk = next.lastAttack;
         const fromN = atk.fromId === profile.id ? "You" : (next.players.find(p => p.id === atk.fromId)?.name || "Someone");
@@ -2883,8 +2934,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (next.privatePeek?.playerId === profile.id && next.phase === "ALTER_FUTURE") {
         const peekCards = next.privatePeek.cards.slice();
         const __ak = `ALTER:${next.privatePeek.cards.map(c => c.id).join(",")}`;
-        if (window.__ekSheetKey !== __ak) {
+        const __altOpen = document.getElementById("overlay")?.classList.contains("open") && !!document.getElementById("altOrderRow");
+        if (window.__ekSheetKey !== __ak || !__altOpen) {
           window.__ekSheetKey = __ak;
+          if (typeof showActionBanner === "function") showActionBanner("✨ Alter the Future — reorder the top cards!", "");
           let order = peekCards.map(c => c.id);
           let dragIdx = null;
           const drawOrder = () => {
@@ -3165,26 +3218,39 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnRematch").addEventListener("click", () => transport.mutate(x => EKRules.startGame(x)));
   document.getElementById("btnLobby").addEventListener("click", () => { if (state) render({ ...state, phase: "LOBBY" }); });
   const appUrl = () => PUBLIC_APP_URL || (location.protocol === "file:" ? "https://shivgur.github.io/exploding-Kittens/" : location.origin + location.pathname);
-  const inviteText = () => `Join my game! Room code: ${state.code}\nOpen the game, type the code and tap Join Room.`;
+  const inviteText = () => `Join my game! Room code: ${state.code}\nTap the link to join directly: ${appUrl()}#room=${encodeURIComponent(state.code)}`;
   document.getElementById("btnCopyInvite").addEventListener("click", async () => {
     if (!state) return;
     try {
-      if (navigator.share) await navigator.share({ text: inviteText(), url: appUrl() });
+      const joinUrl = `${appUrl()}#room=${encodeURIComponent(state.code)}`;
+      if (navigator.share) await navigator.share({ text: `Join my Exploding Kittens room (${state.code})!`, url: joinUrl });
       else { await navigator.clipboard.writeText(`${inviteText()}\n${appUrl()}`); toast("Invite copied"); }
     } catch (e) { if (e.name !== "AbortError") toast(`Room code: ${state.code}`); }
   });
   document.getElementById("btnWhatsApp").addEventListener("click", () => {
-    if (state) window.open("https://wa.me/?text=" + encodeURIComponent(`${inviteText()}\n${appUrl()}`), "_blank");
+    if (state) const joinUrl = `${appUrl()}#room=${encodeURIComponent(state.code)}`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(`Join my Exploding Kittens room (${state.code})! ${joinUrl}`), "_blank");
   });
   let drawing = false;
   document.getElementById("drawBtn").addEventListener("click", async (e) => {
     if (drawing || !state || state.phase !== "PLAYING" || state.players[state.turnIndex]?.id !== profile.id) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false && profile.mode === "firebase") {
+      toast("No network — reconnect before drawing");
+      return;
+    }
     drawing = true;
-    const btn = e.currentTarget, last = state.lastDrawn?.id;
+    const btn = e.currentTarget;
+    const drawGuardKey = `draw:${state.code}:${state.version}:${state.turnIndex}:${state.pendingTurns}:${state.drawPile?.length || 0}`;
     btn.classList.add("busy");
     AudioFX.draw();
-    try { await transport.mutate(x => x.lastDrawn?.id === last ? EKRules.drawCard(x, profile.id) : x); }
-    finally { setTimeout(() => { drawing = false; btn.classList.remove("busy"); }, 600); }
+    try {
+      await transport.mutate(x => {
+        if (x.phase !== "PLAYING" || x.players?.[x.turnIndex]?.id !== profile.id) return x;
+        if (x._lastDrawGuard === drawGuardKey) return x;
+        const next = EKRules.drawCard(x, profile.id);
+        return next === x ? x : { ...next, _lastDrawGuard: drawGuardKey };
+      }, { opId: drawGuardKey });
+    } finally { setTimeout(() => { drawing = false; btn.classList.remove("busy"); }, 800); }
   });
   document.getElementById("btnPlay").addEventListener("click", () => {
     const id = [...selected][0];
@@ -3589,14 +3655,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   const saved = (() => { try { return sessionStorage.getItem("ekRoom"); } catch { return null; } })();
-  const hash = location.hash.match(/room=([A-Z0-9]+)/i) || (saved ? [saved, saved] : null);
+  const qMatch = (location.search || "").match(/[?&]room=([A-Z0-9_-]+)/i);
+  const hMatch = (location.hash || "").match(/room=([A-Z0-9_-]+)/i);
+  const linkCode = (hMatch && hMatch[1]) || (qMatch && qMatch[1]) || null;
+  const hash = linkCode ? [linkCode, linkCode] : (saved ? [saved, saved] : null);
   if (hash) {
-    const code = hash[1].toUpperCase();
-    document.getElementById("roomInput").value = code;
+    const code = String(hash[1]).toUpperCase();
+    const ri = document.getElementById("roomInput");
+    if (ri) ri.value = code;
     profile.mode = "firebase";
     saveProfile();
+    try { sessionStorage.setItem("ekRoom", code); } catch {}
     useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
-    transport.joinRoom(code, mePlayer()).catch(() => { if (!state) toast(`Ready to join ${code}`); });
+    (async () => {
+      try {
+        await transport.joinRoom(code, mePlayer());
+        toast(`Joined room ${code}`);
+      } catch {
+        if (!state) toast(`Ready to join ${code}`);
+      }
+    })();
   }
   document.getElementById("homeName").textContent = profile.name;
   document.getElementById("homeAvatar").innerHTML = avatarHtml(profile);
@@ -3994,7 +4072,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v73";
+  const BUILD_VER = "v76";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4065,7 +4143,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v73">
+<style id="ek-contrast-override-v76">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -4279,6 +4357,28 @@ new MutationObserver((_, obs) => {
     font-weight: 900 !important;
   }
   .alt-arr:disabled { opacity: 0.35; }
+
+  /* === v74 Turn Banner Stability & Custom Room Code Polish === */
+  .turn-hub {
+    min-height: 54px !important;
+    contain: layout style !important;
+    will-change: auto !important;
+    animation: none !important;
+  }
+  .turn-who, .turn-action-line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .action-banner {
+    transition: none !important;
+    animation: none !important;
+  }
+  #roomInput {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 800;
+  }
 </style>
 
 <script>
