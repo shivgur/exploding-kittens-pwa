@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v77</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v78</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1187,13 +1187,6 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
             <option value="850">Fast (0.85s)</option>
           </select>
         </div>
-        <div class="row" style="margin-bottom:8px;align-items:center">
-          <label for="deckModeSelect" style="font-size:0.8rem;font-weight:900">Deck:</label>
-          <select id="deckModeSelect" style="max-width:190px">
-            <option value="party" selected>Party Pack (Full)</option>
-            <option value="normal">Normal Deck (Classic)</option>
-          </select>
-        </div>
       </div>
 
       <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -1214,10 +1207,6 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
         <span class="pill" id="rosterCount">0 joined</span>
         <button type="button" class="btn sm ghost" id="btnCopyInvite">Share invite</button>
         <button type="button" class="btn sm ok" id="btnWhatsApp">WhatsApp</button>
-        <select id="lobbyDeckSelect" class="btn sm ghost" style="padding:4px 8px;font-weight:800" aria-label="Deck mode">
-          <option value="party">Party Pack</option>
-          <option value="normal">Normal Deck</option>
-        </select>
         <button type="button" class="btn sm cyan" id="btnAddBot">+ Bot</button>
         <button type="button" class="btn sm ok" id="btnStartGame">Start with Joined</button>
       </div>
@@ -2717,8 +2706,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (rt) { rt.style.display = "inline-flex"; rt.textContent = next.code; }
     document.getElementById("rosterCount").textContent = `${next.players.length} joined`;
     const isHost = !next.hostId || next.hostId === profile.id;
-    const _lds = document.getElementById("lobbyDeckSelect");
-    if (_lds) { _lds.value = next.deckMode === "normal" ? "normal" : "party"; _lds.disabled = !isHost; }
     const __sg = document.getElementById("btnStartGame"); __sg.style.display = isHost ? "" : "none"; __sg.disabled = next.players.length < MIN_PLAYERS || !isHost;
     for (const id of ["btnAddBot", "btnStartGame", "btnRematch"]) document.getElementById(id).classList.toggle("not-host", !isHost);
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
@@ -3182,27 +3169,6 @@ document.addEventListener("DOMContentLoaded", () => {
     saveProfile();
     toast(`Bot speed: ${(profile.botSpeedMs / 1000).toFixed(1)}s`);
   });
-  const deckSel = document.getElementById("deckModeSelect");
-  if (deckSel) {
-    deckSel.value = profile.deckMode === "normal" ? "normal" : "party";
-    deckSel.addEventListener("change", e => {
-      profile.deckMode = e.target.value === "normal" ? "normal" : "party";
-      saveProfile();
-      toast(`Deck: ${profile.deckMode === "normal" ? "Normal Deck" : "Party Pack"}`);
-      const ls = document.getElementById("lobbyDeckSelect");
-      if (ls) ls.value = profile.deckMode;
-    });
-  }
-  const lobbyDeckSel = document.getElementById("lobbyDeckSelect");
-  if (lobbyDeckSel) {
-    lobbyDeckSel.addEventListener("change", e => {
-      const m = e.target.value === "normal" ? "normal" : "party";
-      profile.deckMode = m; saveProfile();
-      if (deckSel) deckSel.value = m;
-      if (state) transport.mutate(x => ({ ...x, version: (x.version || 1) + 1, deckMode: m }));
-      toast(`Room deck: ${m === "normal" ? "Normal Deck" : "Party Pack"}`);
-    });
-  }
 
   document.querySelectorAll("[data-rx]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -3281,8 +3247,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (e) { if (e.name !== "AbortError") toast(`Room code: ${state.code}`); }
   });
   document.getElementById("btnWhatsApp").addEventListener("click", () => {
-    if (state) const joinUrl = `${appUrl()}#room=${encodeURIComponent(state.code)}`;
-      window.open("https://wa.me/?text=" + encodeURIComponent(`Join my Exploding Kittens room (${state.code})! ${joinUrl}`), "_blank");
+    if (!state) return;
+    const joinUrl = `${appUrl()}#room=${encodeURIComponent(state.code)}`;
+    window.open("https://wa.me/?text=" + encodeURIComponent(`Join my Exploding Kittens room (${state.code})! ${joinUrl}`), "_blank");
   });
   let drawing = false;
   document.getElementById("drawBtn").addEventListener("click", async (e) => {
@@ -4125,7 +4092,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v77";
+  const BUILD_VER = "v78";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4196,7 +4163,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v77">
+<style id="ek-contrast-override-v78">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
