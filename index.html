@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v78</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v80</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -2565,10 +2565,20 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => showGot(next), 0);
     setTimeout(() => showNow(next), 0);
     if (!next || typeof next !== "object") return;
-    if (state && next.version === state.version && JSON.stringify(next.log) === JSON.stringify(state.log) && next.phase === state.phase && next.turnIndex === state.turnIndex && JSON.stringify(next.privatePeek || null) === JSON.stringify(state.privatePeek || null)) {
+    const sameView = state && next.version === state.version
+      && JSON.stringify(next.log) === JSON.stringify(state.log)
+      && next.phase === state.phase && next.turnIndex === state.turnIndex
+      && JSON.stringify(next.privatePeek || null) === JSON.stringify(state.privatePeek || null)
+      && JSON.stringify(next.pendingFavor || null) === JSON.stringify(state.pendingFavor || null)
+      && JSON.stringify(next.pendingSteal || null) === JSON.stringify(state.pendingSteal || null)
+      && JSON.stringify(next.pendingBomb || null) === JSON.stringify(state.pendingBomb || null)
+      && JSON.stringify((next.players || []).map(p => [p.id, p.alive, p.hand?.length])) === JSON.stringify((state.players || []).map(p => [p.id, p.alive, p.hand?.length]));
+    const _selKey = [...selected].sort().join(",") + "|" + (pendingPairIds?.join(",")||"") + "|" + (pendingFavorIds?.join(",")||"") + "|" + (pendingTrioIds?.join(",")||"");
+    if (sameView && window.__ekLastSelKey === _selKey) {
       state = next;
       return;
     }
+    window.__ekLastSelKey = _selKey;
     const prevPhase = state?.phase, prevTurn = state?.turnIndex;
     const prevLog = state?.log?.[state.log.length - 1] || "";
     const newLog = next.log?.[next.log.length - 1] || "";
@@ -2872,10 +2882,13 @@ document.addEventListener("DOMContentLoaded", () => {
           const rot = Math.max(-7, Math.min(7, (idx - mid) * 1.5));
           el.style.transform = `rotate(${rot}deg)`;
         }
-        el.addEventListener("click", () => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
           const id = el.dataset.cid;
+          if (!id) return;
           if (selected.has(id)) selected.delete(id); else selected.add(id);
-          render(state);
+          el.classList.toggle("sel", selected.has(id));
+          if (state) render(state);
         });
       });
 
@@ -3273,14 +3286,16 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally { setTimeout(() => { drawing = false; btn.classList.remove("busy"); }, 800); }
   });
   document.getElementById("btnPlay").addEventListener("click", () => {
+    if (!state || !Array.isArray(state.players)) return;
     const id = [...selected][0];
     const me = state.players.find(p => p.id === profile.id) || state.players[0];
-    const card = me.hand.find(c => c.id === id);
-    if (!card) return;
+    const card = me?.hand?.find(c => c.id === id);
+    if (!card) { selected.clear(); render(state); return; }
     if (card.type === "FAVOR" || card.type === "TARGETED_ATTACK") {
       pendingFavorIds = [id];
       pendingPairIds = null;
-      if (state) render(state);
+      pendingTrioIds = null;
+      render(state);
       return;
     }
     selected.clear(); AudioFX.play();
@@ -3318,6 +3333,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("btnPair").addEventListener("click", () => {
+    if (!state || !Array.isArray(state.players)) return;
     const ids = [...selected];
     if (ids.length === 5) {
       const byType = [...new Map(state.discard.filter(c => c.type !== "EXPLODING_KITTEN").map(c => [c.type, c])).values()];
@@ -4092,7 +4108,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v78";
+  const BUILD_VER = "v80";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4163,7 +4179,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v78">
+<style id="ek-contrast-override-v80">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
