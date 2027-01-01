@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v76</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v77</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1187,6 +1187,13 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
             <option value="850">Fast (0.85s)</option>
           </select>
         </div>
+        <div class="row" style="margin-bottom:8px;align-items:center">
+          <label for="deckModeSelect" style="font-size:0.8rem;font-weight:900">Deck:</label>
+          <select id="deckModeSelect" style="max-width:190px">
+            <option value="party" selected>Party Pack (Full)</option>
+            <option value="normal">Normal Deck (Classic)</option>
+          </select>
+        </div>
       </div>
 
       <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -1207,6 +1214,10 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
         <span class="pill" id="rosterCount">0 joined</span>
         <button type="button" class="btn sm ghost" id="btnCopyInvite">Share invite</button>
         <button type="button" class="btn sm ok" id="btnWhatsApp">WhatsApp</button>
+        <select id="lobbyDeckSelect" class="btn sm ghost" style="padding:4px 8px;font-weight:800" aria-label="Deck mode">
+          <option value="party">Party Pack</option>
+          <option value="normal">Normal Deck</option>
+        </select>
         <button type="button" class="btn sm cyan" id="btnAddBot">+ Bot</button>
         <button type="button" class="btn sm ok" id="btnStartGame">Start with Joined</button>
       </div>
@@ -1526,25 +1537,41 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return a;
     },
-    buildPartyDeck(count) {
+    buildDeck(count, deckMode = "party") {
+      const mode = deckMode === "normal" ? "normal" : "party";
       const nPlayers = minPlayers(count);
-      const scale = nPlayers >= 7 ? 2 : 1;
-      const q = (base) => Math.round(base * scale);
       const pool = [];
       const add = (type, n) => { for (let i = 0; i < n; i++) pool.push({ id: EKRules.uid(), type }); };
-      add("ATTACK", q(4)); add("TARGETED_ATTACK", q(4)); add("SKIP", q(5)); add("DRAW_BOTTOM", q(5));
-      add("SHUFFLE", q(4)); add("FAVOR", q(4)); add("SEE_FUTURE", q(5));
-      add("ALTER_FUTURE", q(4)); add("NOPE", q(6)); add("CAT_FERAL", q(4));
-      for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, q(5));
+      if (mode === "normal") {
+        // Classic Normal deck (2-5 players standard; auto-scales if more join)
+        const scale = nPlayers >= 6 ? 2 : 1;
+        const q = (base) => Math.round(base * scale);
+        add("ATTACK", q(4)); add("SKIP", q(4)); add("FAVOR", q(4));
+        add("SHUFFLE", q(4)); add("SEE_FUTURE", q(5)); add("NOPE", q(5));
+        for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, q(4));
+      } else {
+        // Party Pack deck
+        const scale = nPlayers >= 7 ? 2 : 1;
+        const q = (base) => Math.round(base * scale);
+        add("ATTACK", q(4)); add("TARGETED_ATTACK", q(4)); add("SKIP", q(5)); add("DRAW_BOTTOM", q(5));
+        add("SHUFFLE", q(4)); add("FAVOR", q(4)); add("SEE_FUTURE", q(5));
+        add("ALTER_FUTURE", q(4)); add("NOPE", q(6)); add("CAT_FERAL", q(4));
+        for (const t of ["CAT_TACO","CAT_BEARD","CAT_POTATO","CAT_WATERMELON","CAT_RAINBOW"]) add(t, q(5));
+      }
       const deck = EKRules.shuffle(pool);
       const hands = Array.from({ length: nPlayers }, () => [{ id: EKRules.uid(), type: "DEFUSE" }]);
       const startSeat = EKRules.randInt(nPlayers);
-      for (let r = 0; r < 7; r++) for (let step = 0; step < nPlayers; step++) hands[(startSeat + step) % nPlayers].push(deck.pop());
+      for (let r = 0; r < 7; r++) for (let step = 0; step < nPlayers; step++) {
+        if (deck.length > 0) hands[(startSeat + step) % nPlayers].push(deck.pop());
+      }
       for (let p = 0; p < nPlayers; p++) hands[p] = EKRules.shuffle(hands[p]);
-      const extraDefuses = nPlayers >= 7 ? 4 : 2;
+      const extraDefuses = mode === "normal" ? Math.max(0, 6 - nPlayers) : (nPlayers >= 7 ? 4 : 2);
       for (let d = 0; d < extraDefuses; d++) deck.push({ id: EKRules.uid(), type: "DEFUSE" });
       for (let b = 0; b < nPlayers - 1; b++) deck.push({ id: EKRules.uid(), type: "EXPLODING_KITTEN" });
-      return { drawPile: EKRules.shuffle(deck), hands, discard: [] };
+      return { drawPile: EKRules.shuffle(deck), hands, discard: [], deckMode: mode };
+    },
+    buildPartyDeck(count, deckMode = "party") {
+      return EKRules.buildDeck(count, deckMode);
     },
     totalCards(s) {
       let n = s.drawPile.length + s.discard.length + (s.pendingBomb ? 1 : 0);
@@ -1567,13 +1594,14 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     startGame(state) {
       if (state.players.length < MIN_PLAYERS) return state;
-      const { drawPile, hands, discard } = EKRules.buildPartyDeck(state.players.length);
+      const deckMode = state.deckMode === "normal" ? "normal" : "party";
+      const { drawPile, hands, discard } = EKRules.buildDeck(state.players.length, deckMode);
       const players = state.players.map((p, i) => ({ ...p, alive: true, hand: hands[i] }));
       const next = {
         ...state, phase: "PLAYING", version: state.version + 1, turnIndex: Math.floor(Math.random() * players.length), pendingTurns: 1, underAttack: false,
         players, drawPile, discard, pendingBomb: null, pendingAction: null, pendingFavor: null, pendingSteal: null, nopeWindow: null,
         privatePeek: null, winnerId: null, lastDrawn: null,
-        log: [...state.log.slice(-20), `Match started (${players.length} players)!`]
+        log: [...state.log.slice(-20), `Match started (${players.length} players · ${deckMode === "normal" ? "Normal Deck" : "Party Pack"})!`]
       };
       next.expectedTotal = EKRules.totalCards(next);
       return next;
@@ -2689,6 +2717,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (rt) { rt.style.display = "inline-flex"; rt.textContent = next.code; }
     document.getElementById("rosterCount").textContent = `${next.players.length} joined`;
     const isHost = !next.hostId || next.hostId === profile.id;
+    const _lds = document.getElementById("lobbyDeckSelect");
+    if (_lds) { _lds.value = next.deckMode === "normal" ? "normal" : "party"; _lds.disabled = !isHost; }
     const __sg = document.getElementById("btnStartGame"); __sg.style.display = isHost ? "" : "none"; __sg.disabled = next.players.length < MIN_PLAYERS || !isHost;
     for (const id of ["btnAddBot", "btnStartGame", "btnRematch"]) document.getElementById(id).classList.toggle("not-host", !isHost);
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
@@ -3152,6 +3182,27 @@ document.addEventListener("DOMContentLoaded", () => {
     saveProfile();
     toast(`Bot speed: ${(profile.botSpeedMs / 1000).toFixed(1)}s`);
   });
+  const deckSel = document.getElementById("deckModeSelect");
+  if (deckSel) {
+    deckSel.value = profile.deckMode === "normal" ? "normal" : "party";
+    deckSel.addEventListener("change", e => {
+      profile.deckMode = e.target.value === "normal" ? "normal" : "party";
+      saveProfile();
+      toast(`Deck: ${profile.deckMode === "normal" ? "Normal Deck" : "Party Pack"}`);
+      const ls = document.getElementById("lobbyDeckSelect");
+      if (ls) ls.value = profile.deckMode;
+    });
+  }
+  const lobbyDeckSel = document.getElementById("lobbyDeckSelect");
+  if (lobbyDeckSel) {
+    lobbyDeckSel.addEventListener("change", e => {
+      const m = e.target.value === "normal" ? "normal" : "party";
+      profile.deckMode = m; saveProfile();
+      if (deckSel) deckSel.value = m;
+      if (state) transport.mutate(x => ({ ...x, version: (x.version || 1) + 1, deckMode: m }));
+      toast(`Room deck: ${m === "normal" ? "Normal Deck" : "Party Pack"}`);
+    });
+  }
 
   document.querySelectorAll("[data-rx]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -3167,6 +3218,7 @@ document.addEventListener("DOMContentLoaded", () => {
     profile.mode = "local"; saveProfile();
     useTransport(new LocalBotTransport());
     await transport.createRoom("PARTY", mePlayer());
+    await transport.mutate(x => ({ ...x, deckMode: profile.deckMode || "party" }));
     const styles = ["tactical","chaos-nope","hoarder"];
     const bots = Array.from({ length: size - 1 }, (_, i) => ({
       id: "bot_" + i,
@@ -3183,7 +3235,8 @@ document.addEventListener("DOMContentLoaded", () => {
       profile.mode = "firebase"; saveProfile();
       useTransport(new FirebaseRoomTransport({ databaseURL: profile.dbUrl || DEFAULT_FIREBASE_URL, authToken: profile.authToken }));
       const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "MEOWS";
-      await transport.createRoom(code, mePlayer()); try { sessionStorage.setItem("ekRoom", code); history.replaceState(null, "", location.pathname); } catch {}
+      await transport.createRoom(code, mePlayer());
+      await transport.mutate(x => ({ ...x, deckMode: profile.deckMode || "party" })); try { sessionStorage.setItem("ekRoom", code); history.replaceState(null, "", location.pathname); } catch {}
       toast(`Room ${code} created — share code with friends`);
     } catch (e) { toast(e.message || "Create failed"); }
   });
@@ -3958,7 +4011,7 @@ new MutationObserver((_, obs) => {
     if (!allVoted) return st;
     const okayPlayers = players.filter(p => votes[p.id] === "okay");
     if (okayPlayers.length >= 2 && window.EKRules && typeof EKRules.buildPartyDeck === "function") {
-      const { drawPile, hands, discard } = EKRules.buildPartyDeck(okayPlayers.length);
+      const { drawPile, hands, discard } = EKRules.buildDeck(okayPlayers.length, st.deckMode || "party");
       const nextPlayers = okayPlayers.map((p, i) => ({ ...p, alive: true, hand: hands[i] }));
       const next = {
         ...st,
@@ -4072,7 +4125,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v76";
+  const BUILD_VER = "v77";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4143,7 +4196,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v76">
+<style id="ek-contrast-override-v77">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
