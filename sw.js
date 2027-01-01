@@ -1,4 +1,4 @@
-const CACHE_NAME = "ek-party-pwa-v69";
+const CACHE_NAME = "ek-party-pwa-v73";
 const ASSETS = [
   "./",
   "./index.html",
@@ -27,16 +27,18 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = event.request.url;
   if (!url.startsWith(self.location.origin)) return;
-  const isDoc = event.request.mode === "navigate" || url.endsWith(".html") || url.endsWith("/sw.js");
   event.respondWith(
-    fetch(isDoc ? new Request(event.request, { cache: "no-store" }) : event.request)
-      .then((res) => {
-        if (res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(event.request))
+    caches.match(event.request).then((cached) => {
+      const networkFetch = fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
   );
 });

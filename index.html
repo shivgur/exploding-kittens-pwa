@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v69</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v73</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1765,11 +1765,22 @@ document.addEventListener("DOMContentLoaded", () => {
         return next;
       }
       if (act.type === "FIVE") {
+        const actor = next.players.find(p => p.id === act.actorId);
         const got = next.discard.find(c => c.id === act.wantId);
         if (got) {
+          const gotName = CARD_META[got.type]?.name || got.type;
           next.discard = next.discard.filter(c => c !== got);
           next.players = next.players.map(p => p.id === act.actorId ? { ...p, hand: [...p.hand, got] } : p);
-          next.log = [...next.log.slice(-20), "A card was taken back from the discard pile."];
+          next.lastSteal = {
+            id: EKRules.uid(),
+            thiefId: act.actorId,
+            victimId: null,
+            thiefName: actor?.name || "Someone",
+            victimName: "Discard Pile",
+            card: got,
+            mode: "FIVE"
+          };
+          next.log = [...next.log.slice(-20), `🃏 ${actor?.name || "Player"} picked ${gotName} from the discard pile!`];
         }
       } else if (act.type === "NOPE") {
         const rem = next.pendingTurns - 1;
@@ -1831,6 +1842,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } else if (act.type === "SHUFFLE") {
         next.drawPile = EKRules.shuffle(next.drawPile);
+        const actor = next.players.find(p => p.id === act.actorId);
+        next.lastShuffle = {
+          id: EKRules.uid(),
+          byId: act.actorId,
+          byName: actor?.name || "Someone",
+          count: next.drawPile.length
+        };
+        next.log = [...next.log.slice(-20), `🔀 ${actor?.name || "Player"} shuffled the draw pile (${next.drawPile.length} cards).`];
       } else if (act.type === "CAT_TRIO") {
         const actor = next.players.find(p => p.id === act.actorId);
         const target = next.players.find(p => p.alive && p.id === act.targetId && p.id !== act.actorId);
@@ -2260,7 +2279,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let state = null;
   let selected = new Set();
   let seenChat = 0;
-  let lastRxId = null;
+  let lastRxId = null, lastShuffleId = null;
   let lastDrawnId = null;
   let lastStealId = null;
   let pendingPairIds = null;
@@ -2277,7 +2296,7 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1900);
   }
   function openSheet(html) { document.getElementById("sheet").innerHTML = html; document.getElementById("overlay").classList.add("open"); }
-  function closeSheet() { document.getElementById("overlay").classList.remove("open"); }
+  function closeSheet() { window.__ekSheetKey = null; document.getElementById("sheet")?.classList.remove("chat-sheet"); document.getElementById("overlay").classList.remove("open"); }
   document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeSheet(); });
   document.getElementById("btnHideDrawn").addEventListener("click", () => document.getElementById("drawnStrip").classList.remove("show"));
 
@@ -2514,6 +2533,17 @@ document.addEventListener("DOMContentLoaded", () => {
       lastRxId = next.lastReaction.id;
       showFloatingEmoji(next.lastReaction.emoji, next.lastReaction.sender);
     }
+    if (next.lastShuffle && next.lastShuffle.id !== lastShuffleId) {
+      lastShuffleId = next.lastShuffle.id;
+      const sh = next.lastShuffle;
+      const who = sh.byId === profile.id ? "You" : sh.byName;
+      if (typeof showActionBanner === "function") {
+        showActionBanner(`🔀 ${who} shuffled the deck (${sh.count} cards)`);
+      }
+      if (typeof toast === "function") {
+        toast(`🔀 ${who} shuffled the draw pile!`);
+      }
+    }
 
     if (next.lastDrawn && next.lastDrawn.id !== lastDrawnId && next.lastDrawn.playerId === profile.id) {
       lastDrawnId = next.lastDrawn.id;
@@ -2526,6 +2556,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (next.lastSteal && next.lastSteal.id !== lastStealId) {
       lastStealId = next.lastSteal.id;
+      const _st = next.lastSteal;
+      if (_st.mode === "FIVE" || _st.mode === "TRIO") {
+        const _cn = CARD_META[_st.card?.type]?.name || _st.card?.type || "a card";
+        const _who = _st.thiefId === profile.id ? "You" : _st.thiefName;
+        const _from = _st.mode === "FIVE" ? "discard pile" : (_st.victimId === profile.id ? "you" : _st.victimName);
+        if (typeof showActionBanner === "function") {
+          showActionBanner(`${_st.mode === "FIVE" ? "🃏" : "🎯"} ${_who} took ${_cn} from ${_from}!`);
+        }
+      }
       const sm = CARD_META[next.lastSteal.card.type] || CARD_META.CAT_TACO;
       const isMe = next.lastSteal.thiefId === profile.id;
       const isVictim = next.lastSteal.victimId === profile.id;
@@ -2599,7 +2638,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (rt) { rt.style.display = "inline-flex"; rt.textContent = next.code; }
     document.getElementById("rosterCount").textContent = `${next.players.length} joined`;
     const isHost = !next.hostId || next.hostId === profile.id;
-    document.getElementById("btnStartGame").disabled = next.players.length < MIN_PLAYERS || !isHost;
+    const __sg = document.getElementById("btnStartGame"); __sg.style.display = isHost ? "" : "none"; __sg.disabled = next.players.length < MIN_PLAYERS || !isHost;
     for (const id of ["btnAddBot", "btnStartGame", "btnRematch"]) document.getElementById(id).classList.toggle("not-host", !isHost);
     document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
       `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name" style="color:#f8f5ec;-webkit-text-fill-color:#f8f5ec;opacity:1">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
@@ -2842,16 +2881,73 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (next.privatePeek?.playerId === profile.id && next.phase === "ALTER_FUTURE") {
-        let order = next.privatePeek.cards.map(c => c.id);
-        const drawOrder = () => {
-          openSheet(`<h3>✨ Reorder Top 3 Cards</h3><div class="row" style="justify-content:center">${order.map((id, i) => {
-            const c = next.privatePeek.cards.find(k => k.id === id);
-            return `<div style="text-align:center">${renderCardHtml(c, false, "")}<div style="margin-top:4px;font-weight:900;font-size:0.75rem">#${i+1} ${i > 0 ? `<button type="button" class="btn sm" data-up="${i}">←</button>` : ""}</div></div>`;
-          }).join("")}</div><button type="button" class="btn primary" id="saveOrder" style="margin-top:12px;width:100%">Lock Order</button>`);
-          document.querySelectorAll("[data-up]").forEach(b => b.addEventListener("click", () => { const i = Number(b.dataset.up); [order[i-1], order[i]] = [order[i], order[i-1]]; drawOrder(); }));
-          document.getElementById("saveOrder").addEventListener("click", () => { closeSheet(); transport.mutate(x => EKRules.applyAlterFuture(x, profile.id, order)); });
-        };
-        drawOrder();
+        const peekCards = next.privatePeek.cards.slice();
+        const __ak = `ALTER:${next.privatePeek.cards.map(c => c.id).join(",")}`;
+        if (window.__ekSheetKey !== __ak) {
+          window.__ekSheetKey = __ak;
+          let order = peekCards.map(c => c.id);
+          let dragIdx = null;
+          const drawOrder = () => {
+            openSheet(`
+              <h3 style="margin:0 0 4px">✨ Alter the Future</h3>
+              <p style="font-size:0.78rem;opacity:0.85;margin:0 0 10px">Drag cards or use <b>◀ ▶</b> arrows. <b>#1</b> is drawn next.</p>
+              <div class="alt-order-row" id="altOrderRow">
+                ${order.map((id, i) => {
+                  const c = peekCards.find(k => k.id === id);
+                  return `<div class="alt-slot" draggable="true" data-slot="${i}">
+                    <div class="alt-rank">#${i + 1}${i === 0 ? " NEXT" : ""}</div>
+                    ${renderCardHtml(c, false, "")}
+                    <div class="alt-arrows">
+                      <button type="button" class="btn sm alt-arr" data-move-left="${i}" ${i === 0 ? "disabled" : ""} aria-label="Move left">◀</button>
+                      <button type="button" class="btn sm alt-arr" data-move-right="${i}" ${i === order.length - 1 ? "disabled" : ""} aria-label="Move right">▶</button>
+                    </div>
+                  </div>`;
+                }).join("")}
+              </div>
+              <button type="button" class="btn primary" id="saveOrder" style="margin-top:12px;width:100%">Lock Order</button>
+            `);
+            document.querySelectorAll("[data-move-left]").forEach(b => b.addEventListener("click", () => {
+              const i = Number(b.dataset.moveLeft);
+              if (i > 0) { [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawOrder(); }
+            }));
+            document.querySelectorAll("[data-move-right]").forEach(b => b.addEventListener("click", () => {
+              const i = Number(b.dataset.moveRight);
+              if (i < order.length - 1) { [order[i], order[i + 1]] = [order[i + 1], order[i]]; drawOrder(); }
+            }));
+            document.querySelectorAll(".alt-slot").forEach(el => {
+              el.addEventListener("dragstart", (e) => {
+                dragIdx = Number(el.dataset.slot);
+                el.classList.add("dragging");
+                e.dataTransfer.effectAllowed = "move";
+              });
+              el.addEventListener("dragend", () => {
+                el.classList.remove("dragging");
+                document.querySelectorAll(".alt-slot").forEach(s => s.classList.remove("drag-over"));
+                dragIdx = null;
+              });
+              el.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                el.classList.add("drag-over");
+              });
+              el.addEventListener("dragleave", () => el.classList.remove("drag-over"));
+              el.addEventListener("drop", (e) => {
+                e.preventDefault();
+                const toIdx = Number(el.dataset.slot);
+                if (dragIdx !== null && dragIdx !== toIdx) {
+                  const [moved] = order.splice(dragIdx, 1);
+                  order.splice(toIdx, 0, moved);
+                  drawOrder();
+                }
+              });
+            });
+            document.getElementById("saveOrder").addEventListener("click", () => {
+              const finalOrder = order.slice();
+              closeSheet();
+              transport.mutate(x => EKRules.applyAlterFuture(x, profile.id, finalOrder));
+            });
+          };
+          drawOrder();
+        }
       } else if (next.privatePeek?.playerId === profile.id) {
         const peek = next.privatePeek;
         openSheet(`<h3>🔮 Next 3 Cards</h3><div class="row" style="justify-content:center">${peek.cards.map((c, i) => `<div style="text-align:center"><div style="font-weight:900;font-size:0.78rem;margin-bottom:4px">#${i+1}</div>${renderCardHtml(c, false, "")}</div>`).join("")}</div><button type="button" class="btn primary" id="closePeek" style="margin-top:12px;width:100%">Got It</button>`);
@@ -2939,10 +3035,15 @@ document.addEventListener("DOMContentLoaded", () => {
           if (end < deckLen) rows.push(`<div class="deck-slot-row"><span>↓ ${deckLen - end} card(s) below</span><span>BOTTOM</span></div>`);
           return rows.join("");
         };
-        openSheet(`
+        const __dk = `DEFUSE:${next.pendingBomb.playerId}:${next.pendingBomb.card.id}`;
+        const __dragging = !!window.__ekDefDragging || !!document.querySelector("#sheet input[type=range]:active");
+        const __sheetOpen = document.getElementById("overlay")?.classList.contains("open") && !!document.getElementById("defRange");
+        if (!__dragging && (!__sheetOpen || window.__ekSheetKey !== __dk)) {
+          window.__ekSheetKey = __dk;
+          openSheet(`
           <h3 style="margin:0 0 4px">🧯 Defused! Slide to place the Kitten</h3>
           <div style="font-size:0.84rem;font-weight:950;color:#b91c1c;margin-bottom:6px" id="defLabel">${describePos(0)}</div>
-          <input type="range" id="defRange" min="0" max="${deckLen}" value="0" style="width:100%;accent-color:#ff3e29" />
+          <input type="range" id="defRange" min="0" max="${deckLen}" value="0" style="width:100%;accent-color:#ff3e29;touch-action:none" />
           <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-weight:800;color:var(--muted);margin-top:2px">
             <span>0 (TOP)</span>
             <span id="defMeta">Slot 0 / ${deckLen}</span>
@@ -2956,24 +3057,33 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
           <button type="button" class="btn primary" id="saveDef" style="width:100%">Hide Bomb Here</button>
         `);
-        const rng = document.getElementById("defRange");
-        const syncSlider = (val) => {
-          const pos = Math.max(0, Math.min(deckLen, Number(val) || 0));
-          rng.value = String(pos);
-          document.getElementById("defLabel").textContent = describePos(pos);
-          const pct = deckLen ? Math.round((pos / deckLen) * 100) : 0;
-          document.getElementById("defMeta").textContent = `Slot ${pos} / ${deckLen} (${pct}% down)`;
-          document.getElementById("defStack").innerHTML = buildStackHtml(pos);
-        };
-        rng.addEventListener("input", () => syncSlider(rng.value));
-        document.getElementById("defTop").addEventListener("click", () => syncSlider(0));
-        document.getElementById("defMid").addEventListener("click", () => syncSlider(midPos));
-        document.getElementById("defBot").addEventListener("click", () => syncSlider(deckLen));
-        document.getElementById("saveDef").addEventListener("click", () => {
-          const pos = Number(rng.value) || 0;
-          closeSheet();
-          transport.mutate(x => EKRules.insertBomb(x, profile.id, pos));
-        });
+          const rng = document.getElementById("defRange");
+          const syncSlider = (val) => {
+            const pos = Math.max(0, Math.min(deckLen, Number(val) || 0));
+            rng.value = String(pos);
+            document.getElementById("defLabel").textContent = describePos(pos);
+            const pct = deckLen ? Math.round((pos / deckLen) * 100) : 0;
+            document.getElementById("defMeta").textContent = `Slot ${pos} / ${deckLen} (${pct}% down)`;
+            document.getElementById("defStack").innerHTML = buildStackHtml(pos);
+          };
+          const startDrag = () => { window.__ekDefDragging = true; };
+          const endDrag = () => { window.__ekDefDragging = false; };
+          rng.addEventListener("pointerdown", startDrag);
+          rng.addEventListener("touchstart", startDrag, { passive: true });
+          window.addEventListener("pointerup", endDrag, { once: false });
+          window.addEventListener("touchend", endDrag, { passive: true });
+          rng.addEventListener("input", () => { startDrag(); syncSlider(rng.value); });
+          rng.addEventListener("change", () => { syncSlider(rng.value); endDrag(); });
+          document.getElementById("defTop").addEventListener("click", () => syncSlider(0));
+          document.getElementById("defMid").addEventListener("click", () => syncSlider(midPos));
+          document.getElementById("defBot").addEventListener("click", () => syncSlider(deckLen));
+          document.getElementById("saveDef").addEventListener("click", () => {
+            const pos = Number(rng.value) || 0;
+            window.__ekDefDragging = false;
+            closeSheet();
+            transport.mutate(x => EKRules.insertBomb(x, profile.id, pos));
+          });
+        }
       }
     }
     driveHost(next);
@@ -3181,16 +3291,69 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnChat").addEventListener("click", () => {
     if (!state) return;
+    const renderChatHtml = (st) => {
+      const msgs = st.chat || [];
+      if (!msgs.length) {
+        return `<div class="chat-empty">No messages yet. Say hi to the table!</div>`;
+      }
+      return msgs.map(m => {
+        const isMe = m.senderId ? m.senderId === profile.id : m.sender === profile.name;
+        const isSys = m.sender === "System" || m.system;
+        if (isSys) {
+          return `<div class="chat-bubble-row sys"><div class="chat-bubble sys">${escHtml(m.text)}</div></div>`;
+        }
+        return `<div class="chat-bubble-row ${isMe ? "me" : "other"}">
+          <div class="chat-bubble ${isMe ? "me" : "other"}">
+            ${!isMe ? `<div class="chat-sender">${escHtml(m.sender)}</div>` : ""}
+            <div class="chat-text">${escHtml(m.text)}</div>
+          </div>
+        </div>`;
+      }).join("");
+    };
+    const updateChatBody = () => {
+      const list = document.getElementById("chatListEl");
+      if (!list || !state) return;
+      list.innerHTML = renderChatHtml(state);
+      list.scrollTop = list.scrollHeight;
+      seenChat = state.chat?.length || 0;
+      document.getElementById("chatBadge").textContent = "0";
+    };
     seenChat = state.chat?.length || 0;
     document.getElementById("chatBadge").textContent = "0";
-    openSheet(`<h3>Table Chat</h3>
-      <div class="chat-list">${(state.chat || []).map(m => `<div class="chat-msg"><strong>${escHtml(m.sender)}:</strong> ${escHtml(m.text)}</div>`).join("")}</div>
-      <div class="row"><input id="chatIn" placeholder="Trash talk..." /><button type="button" class="btn primary sm" id="chatSend">Send</button></div>`);
-    document.getElementById("chatSend").addEventListener("click", () => {
-      const txt = document.getElementById("chatIn").value.trim();
-      if (!txt) return;
-      transport.mutate(x => ({ ...x, version: x.version + 1, chat: [...(x.chat || []).slice(-30), { id: EKRules.uid(), sender: profile.name, text: txt }] }));
+    window.__ekSheetKey = "CHAT";
+    openSheet(`
+      <div class="chat-app-head">
+        <h3>💬 Table Chat</h3>
+        <button type="button" class="btn sm" id="chatCloseBtn" style="padding:4px 10px">✕</button>
+      </div>
+      <div class="chat-list chat-app-list" id="chatListEl">${renderChatHtml(state)}</div>
+      <form class="chat-input-bar" id="chatForm" autocomplete="off">
+        <input id="chatIn" placeholder="Type a message..." />
+        <button type="submit" class="btn primary sm" id="chatSend">Send</button>
+      </form>
+    `);
+    const sheetEl = document.getElementById("sheet");
+    if (sheetEl) sheetEl.classList.add("chat-sheet");
+    const listEl = document.getElementById("chatListEl");
+    if (listEl) listEl.scrollTop = listEl.scrollHeight;
+    document.getElementById("chatCloseBtn")?.addEventListener("click", () => {
+      sheetEl?.classList.remove("chat-sheet");
       closeSheet();
+    });
+    const sendMsg = () => {
+      const inp = document.getElementById("chatIn");
+      const txt = inp?.value.trim() || "";
+      if (!txt) return;
+      inp.value = "";
+      transport.mutate(x => ({
+        ...x,
+        version: x.version + 1,
+        chat: [...(x.chat || []).slice(-40), { id: EKRules.uid(), senderId: profile.id, sender: profile.name, text: txt }]
+      })).then(updateChatBody);
+    };
+    document.getElementById("chatForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMsg();
     });
   });
 
@@ -3831,7 +3994,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v69";
+  const BUILD_VER = "v73";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -3902,7 +4065,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v69">
+<style id="ek-contrast-override-v73">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -3998,6 +4161,124 @@ new MutationObserver((_, obs) => {
     -webkit-text-fill-color: #f5d87e !important;
     opacity: 1 !important;
   }
+
+  /* === v71 Chat App Bubbles & Alter Future Drag/Arrows === */
+  .chat-app-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .chat-app-head h3 { margin: 0; color: #f5d87e; }
+  .chat-app-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 52dvh;
+    overflow-y: auto;
+    padding: 10px 6px;
+    background: rgba(8, 10, 14, 0.55);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 14px;
+    margin: 6px 0 10px;
+  }
+  .chat-empty {
+    text-align: center;
+    font-size: 0.8rem;
+    opacity: 0.65;
+    padding: 18px 8px;
+  }
+  .chat-bubble-row { display: flex; width: 100%; }
+  .chat-bubble-row.me { justify-content: flex-end; }
+  .chat-bubble-row.other { justify-content: flex-start; }
+  .chat-bubble-row.sys { justify-content: center; }
+  .chat-bubble {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 16px;
+    font-size: 0.85rem;
+    line-height: 1.32;
+    word-break: break-word;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  }
+  .chat-bubble.me {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .chat-bubble.other {
+    background: #232834;
+    color: #f8f5ec;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom-left-radius: 4px;
+  }
+  .chat-bubble.sys {
+    background: rgba(212, 175, 55, 0.14);
+    color: #f5d87e;
+    font-size: 0.74rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .chat-sender {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #f5d87e;
+    margin-bottom: 2px;
+  }
+  .chat-input-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .chat-input-bar input {
+    flex: 1;
+    border-radius: 999px;
+    padding: 9px 14px;
+    background: #1d222c;
+    color: #f8f5ec;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    outline: none;
+  }
+  .alt-order-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 0;
+  }
+  .alt-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(212, 175, 55, 0.28);
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .alt-slot.dragging { opacity: 0.55; transform: scale(0.96); }
+  .alt-slot.drag-over { border-color: #f5d87e; transform: translateY(-3px); }
+  .alt-rank {
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: #f5d87e;
+  }
+  .alt-arrows {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+  .alt-arr {
+    min-width: 34px;
+    padding: 4px 8px !important;
+    font-weight: 900 !important;
+  }
+  .alt-arr:disabled { opacity: 0.35; }
 </style>
 
 <script>
