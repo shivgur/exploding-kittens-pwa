@@ -1128,7 +1128,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v88</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v89</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -4269,7 +4269,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v88";
+  const BUILD_VER = "v89";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4340,7 +4340,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v88">
+<style id="ek-contrast-override-v89">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -4671,6 +4671,20 @@ new MutationObserver((_, obs) => {
   }
   #drawBtn .bomb-hero {
     display: none !important;
+  }
+</style>
+
+
+<style id="ek-card-back-matte-foil-v89">
+  button.pile.draw,
+  #drawBtn.pile.draw,
+  .ek-card-back,
+  [data-card-back="true"] {
+    background:
+      radial-gradient(circle at 72% 24%, rgba(255, 236, 172, 0.24), transparent 46%),
+      linear-gradient(180deg, rgba(12, 14, 18, 0.14), rgba(12, 14, 18, 0.42)),
+      url('cards/card_back_luxury.jpg') center / cover no-repeat !important;
+    filter: contrast(1.06) saturate(1.08);
   }
 </style>
 
