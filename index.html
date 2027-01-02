@@ -1133,7 +1133,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v80</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v81</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1493,7 +1493,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const NOPE_CHAIN = true; // true = real-world rule: a Nope can itself be Noped
-  const EKRules = {
+  const EKRules = window.EKRules = {
     uid: () => Math.random().toString(36).slice(2, 9),
     randInt(max) {
       if (max <= 1) return 0;
@@ -2329,7 +2329,8 @@ document.addEventListener("DOMContentLoaded", () => {
     stats: { played: 0, wins: 0, booms: 0 }
   };
   if (!profile.stats) profile.stats = { played: 0, wins: 0, booms: 0 };
-  function saveProfile() { try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch {} }
+  window.profile = profile;
+  function saveProfile() { window.profile = profile; try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch {} }
   function updateStatsUI() {
     document.getElementById("statPlayed").textContent = String(profile.stats.played || 0);
     document.getElementById("statWins").textContent = String(profile.stats.wins || 0);
@@ -2337,7 +2338,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   saveProfile();
 
-  let transport = new LocalBotTransport();
+  let transport = window.transport = new LocalBotTransport();
   let state = null;
   let selected = new Set();
   let seenChat = 0;
@@ -2575,17 +2576,26 @@ document.addEventListener("DOMContentLoaded", () => {
       && JSON.stringify((next.players || []).map(p => [p.id, p.alive, p.hand?.length])) === JSON.stringify((state.players || []).map(p => [p.id, p.alive, p.hand?.length]));
     const _selKey = [...selected].sort().join(",") + "|" + (pendingPairIds?.join(",")||"") + "|" + (pendingFavorIds?.join(",")||"") + "|" + (pendingTrioIds?.join(",")||"");
     if (sameView && window.__ekLastSelKey === _selKey) {
-      state = next;
+      state = window.state = next;
       return;
     }
     window.__ekLastSelKey = _selKey;
+    const isFirstHydrate = !state;
     const prevPhase = state?.phase, prevTurn = state?.turnIndex;
     const prevLog = state?.log?.[state.log.length - 1] || "";
     const newLog = next.log?.[next.log.length - 1] || "";
-    state = next;
+    state = window.state = next;
     if (prevPhase !== next.phase || prevTurn !== next.turnIndex) selected.clear();
 
-    if (newLog && newLog !== prevLog) {
+    if (isFirstHydrate) {
+      lastRxId = next.lastReaction?.id || null;
+      lastShuffleId = next.lastShuffle?.id || null;
+      lastDrawnId = next.lastDrawn?.id || null;
+      lastStealId = next.lastSteal?.id || null;
+      lastActionStampId = `${next.code}_${next.version}_${newLog}`;
+    }
+
+    if (!isFirstHydrate && newLog && newLog !== prevLog) {
       if (newLog.includes("exploded")) { triggerBoomShake(); showActionBanner("💥 Exploding Kitten!", "boom"); }
       else if (newLog.includes("NOPED ") || newLog.includes("NOPE!")) {
         const n = next.lastNope;
@@ -2658,7 +2668,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const stampKey = `${next.code}_${next.version}_${newLog}`;
-    if (newLog !== prevLog && stampKey !== lastActionStampId) {
+    if (!isFirstHydrate && newLog !== prevLog && stampKey !== lastActionStampId) {
       lastActionStampId = stampKey;
       if (newLog.includes("Shuffle")) {
         document.getElementById("drawnArt").innerHTML = cardArtSvg("SHUFFLE");
@@ -2718,9 +2728,32 @@ document.addEventListener("DOMContentLoaded", () => {
     const isHost = !next.hostId || next.hostId === profile.id;
     const __sg = document.getElementById("btnStartGame"); __sg.style.display = isHost ? "" : "none"; __sg.disabled = next.players.length < MIN_PLAYERS || !isHost;
     for (const id of ["btnAddBot", "btnStartGame", "btnRematch"]) document.getElementById(id).classList.toggle("not-host", !isHost);
-    document.getElementById("lobbySeats").innerHTML = next.players.map(p =>
-      `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name" style="color:#f8f5ec;-webkit-text-fill-color:#f8f5ec;opacity:1">${escHtml(p.name)}</div><div>${p.isBot ? "BOT" : "JOINED"}</div></div></div>`
-    ).join("");
+    document.getElementById("lobbySeats").innerHTML = next.players.map(p => {
+      const pIsHost = p.id === (next.hostId || next.players[0]?.id);
+      const canTransfer = isHost && !p.isBot && p.id !== profile.id;
+      const roleTag = pIsHost ? "👑 HOST" : (p.isBot ? "BOT" : "JOINED");
+      const transferBtn = canTransfer
+        ? `<button type="button" class="btn sm ghost" data-make-host="${escHtml(p.id)}" style="margin-left:auto;padding:4px 8px;font-size:0.72rem;border-color:rgba(212,175,55,0.55);color:#f5d87e">Make Host</button>`
+        : "";
+      return `<div class="seat"><div class="seat-av">${avatarHtml(p)}</div><div class="seat-meta"><div class="seat-name" style="color:#f8f5ec;-webkit-text-fill-color:#f8f5ec;opacity:1">${escHtml(p.name)}</div><div>${roleTag}</div></div>${transferBtn}</div>`;
+    }).join("");
+    document.querySelectorAll("[data-make-host]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.makeHost;
+        const target = next.players.find(p => p.id === targetId && !p.isBot);
+        if (!target) return;
+        transport.mutate(x => {
+          if (!x || (x.hostId && x.hostId !== profile.id)) return x;
+          return {
+            ...x,
+            version: (x.version || 1) + 1,
+            hostId: target.id,
+            log: [...(x.log || []).slice(-20), `👑 ${profile.name} shifted host to ${target.name}.`]
+          };
+        });
+        toast(`Host shifted to ${target.name}`);
+      });
+    });
 
     if (inGame) {
       const me = next.players.find(p => p.id === profile.id) || next.players[0];
@@ -3175,7 +3208,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const ADMIN_PIN = "2468"; // change this: whoever enters it gets admin priority
   const isOwner = () => { try { return localStorage.getItem("ekAdmin") === ADMIN_PIN; } catch { return false; } };
   function mePlayer() { return { admin: isOwner(), id: profile.id, name: profile.name, dpId: profile.dpId, photo: profile.photo, isBot: false, hand: [], alive: true }; }
-  function useTransport(t) { transport?.stopStream?.(); transport = t; transport.subscribe(render); }
+  function useTransport(t) { transport?.stopStream?.(); transport = t; window.transport = t; transport.subscribe(render); }
 
   document.getElementById("botSpeedSelect").addEventListener("change", e => {
     profile.botSpeedMs = Number(e.target.value) || 1500;
@@ -3248,7 +3281,28 @@ document.addEventListener("DOMContentLoaded", () => {
     transport.mutate(x => EKRules.startGame(x));
   });
   document.getElementById("btnRematch").addEventListener("click", () => transport.mutate(x => EKRules.startGame(x)));
-  document.getElementById("btnLobby").addEventListener("click", () => { if (state) render({ ...state, phase: "LOBBY" }); });
+  function goToLobby() {
+    if (!state) return;
+    closeSheet();
+    document.getElementById("drawnStrip")?.classList.remove("show");
+    document.getElementById("targetBar")?.classList.remove("show");
+    document.getElementById("nopeCard") && (document.getElementById("nopeCard").style.display = "none");
+    pendingPairIds = null; pendingFavorIds = null; pendingTrioIds = null; selected.clear();
+    transport.mutate(x => ({
+      ...x,
+      version: (x.version || 0) + 1,
+      phase: "LOBBY",
+      pendingBomb: null,
+      pendingAction: null,
+      pendingFavor: null,
+      pendingSteal: null,
+      nopeWindow: null,
+      privatePeek: null,
+      rematchPoll: null,
+      log: [...(x.log || []).slice(-20), `${profile.name} returned the room to the lobby.`]
+    }));
+  }
+  document.getElementById("btnLobby").addEventListener("click", goToLobby);
   const appUrl = () => PUBLIC_APP_URL || (location.protocol === "file:" ? "https://shivgur.github.io/exploding-Kittens/" : location.origin + location.pathname);
   const inviteText = () => `Join my game! Room code: ${state.code}\nTap the link to join directly: ${appUrl()}#room=${encodeURIComponent(state.code)}`;
   document.getElementById("btnCopyInvite").addEventListener("click", async () => {
@@ -3384,9 +3438,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const btnLobbyMenu = document.getElementById("btnLobbyMenu");
   if (btnLobbyMenu) {
-    btnLobbyMenu.addEventListener("click", () => {
-      if (state) render({ ...state, phase: "LOBBY" });
-    });
+    btnLobbyMenu.addEventListener("click", goToLobby);
   }
 
   document.getElementById("btnMute").addEventListener("click", e => { e.currentTarget.textContent = AudioFX.toggle() ? "🔇" : "🔊"; });
@@ -4108,7 +4160,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v80";
+  const BUILD_VER = "v81";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4179,7 +4231,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v80">
+<style id="ek-contrast-override-v81">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
