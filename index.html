@@ -1128,7 +1128,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v86</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v87</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -4269,7 +4269,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v86";
+  const BUILD_VER = "v87";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4340,7 +4340,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v86">
+<style id="ek-contrast-override-v87">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -4645,6 +4645,22 @@ new MutationObserver((_, obs) => {
 <style id="ek-card-back-unified-v85">
   .ek-card-back, [data-card-back="true"] {
     background: url('cards/card_back_luxury.jpg') center/cover no-repeat !important;
+  }
+</style>
+
+
+<style id="ek-draw-pile-luxury-v87">
+  button.pile.draw,
+  #drawBtn.pile.draw {
+    background: linear-gradient(180deg, rgba(10, 14, 18, 0.22), rgba(10, 14, 18, 0.62)),
+                url('cards/card_back_luxury.jpg') center / cover no-repeat !important;
+    color: #f7e39c !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+    border: 2.5px solid rgba(218, 180, 72, 0.92) !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(247, 227, 156, 0.28) !important;
+  }
+  #drawBtn .bomb-hero {
+    display: none !important;
   }
 </style>
 
