@@ -192,7 +192,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
       position: relative; padding: 8px; text-align: center;
     }
-    .pile.draw{background:linear-gradient(180deg,rgba(10,14,18,.18),rgba(10,14,18,.52)),url('cards/card_back_luxury.jpg') center/cover no-repeat;color:#f7e39c;border-color:rgba(218,180,72,.85);box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 1px rgba(247,227,156,.25)}
+    .pile.draw{background:linear-gradient(180deg,rgba(10,14,18,.18),rgba(10,14,18,.52)),url('cards/hero_luxury.jpg') center/cover no-repeat;color:#f7e39c;border-color:rgba(218,180,72,.85);box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 1px rgba(247,227,156,.25)}
     .pile.draw.danger { animation: pileBob 1.1s ease-in-out infinite, pulseDanger 0.75s infinite alternate; }
     .pile.draw:active { transform: translateY(3px) scale(0.95); }
     .bomb-hero { font-size: 2.3rem; line-height: 1; display: inline-block; animation: fuseSpark 1s ease-in-out infinite; }
@@ -1128,7 +1128,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v89</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v93</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -1182,6 +1182,14 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
             <option value="1500" selected>Normal (1.5s)</option>
             <option value="850">Fast (0.85s)</option>
           </select>
+           <label for="botIntensitySelect" style="font-size:0.8rem;font-weight:900">Bot Intensity:</label>
+           <select id="botIntensitySelect" style="max-width:152px">
+             <option value="casual">Casual (Relaxed)</option>
+             <option value="tactical" selected>Tactical (Balanced)</option>
+             <option value="shark">Shark (Aggressive)</option>
+             <option value="hoarder">Hoarder (Save Defuse/Nope)</option>
+             <option value="chaos">Chaos (Wild Nopes)</option>
+           </select>
         </div>
       </div>
 
@@ -2448,7 +2456,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.phase === "FAVOR_GIVE" && state.pendingFavor) {
         const fromP = state.players.find(p => p.id === state.pendingFavor.fromId);
         if (fromP?.isBot && fromP.hand.length > 0) {
-          let giveIdx = fromP.hand.findIndex(c => c.type.startsWith("CAT_") && c.type !== "CAT_FERAL");
+          const smartId = window.EKBotAI?.chooseFavorCardId?.(fromP);
+          let giveIdx = smartId ? fromP.hand.findIndex(c => c.id === smartId) : -1;
+          if (giveIdx === -1) giveIdx = fromP.hand.findIndex(c => c.type.startsWith("CAT_") && c.type !== "CAT_FERAL");
           if (giveIdx === -1) giveIdx = 0;
           mutate(x => EKRules.completeFavorGive(x, fromP.id, fromP.hand[giveIdx].id));
         }
@@ -2456,19 +2466,19 @@ document.addEventListener("DOMContentLoaded", () => {
         const thiefP = state.players.find(p => p.id === state.pendingSteal.thiefId);
         const victimP = state.players.find(p => p.id === state.pendingSteal.victimId);
         if (thiefP?.isBot && victimP && victimP.hand.length > 0) {
-          mutate(x => EKRules.completePairSteal(x, thiefP.id, Math.floor(Math.random() * victimP.hand.length)));
+          const stealIdx = Math.max(0, victimP.hand.length - 1);
+          mutate(x => EKRules.completePairSteal(x, thiefP.id, stealIdx));
         }
       } else if (state.phase === "DEFUSE_INSERT" && state.pendingBomb?.playerId === cur.id) {
-        mutate(x => EKRules.insertBomb(x, cur.id, Math.floor(Math.random() * (x.drawPile.length + 1))));
+        mutate(x => EKRules.insertBomb(x, cur.id, window.EKBotAI ? window.EKBotAI.chooseDefuseIndex(x, cur) : Math.floor(Math.random() * (x.drawPile.length + 1))));
       } else if (state.phase === "ALTER_FUTURE" && state.privatePeek?.playerId === cur.id) {
-        mutate(x => EKRules.applyAlterFuture(x, cur.id, EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
+        mutate(x => EKRules.applyAlterFuture(x, cur.id, window.EKBotAI ? window.EKBotAI.orderAlterFutureSmart(x.privatePeek.cards, cur.botStyle) : EKRules.shuffle(x.privatePeek.cards.map(c => c.id))));
       } else if (state.phase === "PLAYING") {
-        const risk = state.drawPile.length ? EKRules.aliveCount(state.players) / state.drawPile.length : 0;
-        const def = cur.hand.find(c => ["SKIP","ATTACK","TARGETED_ATTACK","DRAW_BOTTOM"].includes(c.type));
-        if (cur.botStyle !== "hoarder" && risk > 0.35 && def && Math.random() < 0.45) {
-          const foes = state.players.filter(p => p.alive && p.id !== cur.id);
-          const foe = foes[Math.floor(Math.random() * foes.length)];
-          mutate(x => EKRules.playCard(x, cur.id, def.id, foe?.id));
+        const plan = window.EKBotAI ? window.EKBotAI.decideTurn(state, cur, EKRules) : { kind: "DRAW" };
+        if (plan.kind === "PAIR" && typeof EKRules.playPair === "function") {
+          mutate(x => EKRules.playPair(x, cur.id, plan.cardIds, plan.targetId));
+        } else if (plan.kind === "PLAY" && plan.cardId) {
+          mutate(x => EKRules.playCard(x, cur.id, plan.cardId, plan.targetId || undefined));
         } else if (state.drawPile.length > 0) {
           mutate(x => EKRules.drawCard(x, cur.id));
         }
@@ -3304,7 +3314,9 @@ document.addEventListener("DOMContentLoaded", () => {
     useTransport(new LocalBotTransport());
     await transport.createRoom("PARTY", mePlayer());
     await transport.mutate(x => ({ ...x, deckMode: profile.deckMode || "party" }));
-    const styles = ["tactical","chaos-nope","hoarder"];
+    const chosenIntensity = document.getElementById("botIntensitySelect")?.value || profile.botIntensity || "tactical";
+    profile.botIntensity = chosenIntensity; saveProfile();
+    const styles = chosenIntensity === "casual" ? ["casual"] : chosenIntensity === "shark" ? ["shark"] : chosenIntensity === "hoarder" ? ["hoarder"] : chosenIntensity === "chaos" ? ["chaos-nope"] : ["tactical","chaos-nope","hoarder"];
     const bots = Array.from({ length: size - 1 }, (_, i) => ({
       id: "bot_" + i,
       name: `${FUNNY_NAMES[(i + 1) % FUNNY_NAMES.length]}${i >= FUNNY_NAMES.length - 1 ? " " + (i + 1) : ""}`,
@@ -3338,7 +3350,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("btnAddBot").addEventListener("click", () => {
     if (!state) return;
-    const styles = ["tactical","chaos-nope","hoarder"];
+    const chosenIntensity = document.getElementById("botIntensitySelect")?.value || profile.botIntensity || "tactical";
+    const styles = chosenIntensity === "casual" ? ["casual"] : chosenIntensity === "shark" ? ["shark"] : chosenIntensity === "hoarder" ? ["hoarder"] : chosenIntensity === "chaos" ? ["chaos-nope"] : ["tactical","chaos-nope","hoarder"];
     const idx = state.players.length;
     const bot = {
       id: "bot_" + EKRules.uid(),
@@ -3695,15 +3708,63 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("btnGuide").addEventListener("click", () => {
-    openSheet(`<h3>How to Play</h3>
-      <ul style="font-size:0.84rem;line-height:1.45;padding-left:18px">
-        <li><b>Rummy Hand:</b> All your cards are fanned in one bar so you can scan them at a glance; tap any card to lift it.</li>
-        <li><b>Room Size:</b> Type any player count (2+) for bots, or start an online room and hit <b>Start with Joined</b>.</li>
-        <li><b>Draw Strip:</b> Drawing shows a compact card strip right on the table without opening a separate page.</li>
-        <li><b>Cancel (NOPE) / Allow:</b> Block or allow actions with the live countdown bar.</li>
-      </ul>
-      <button type="button" class="btn primary" id="closeGuide" style="width:100%">Got It</button>`);
-    document.getElementById("closeGuide").addEventListener("click", closeSheet);
+    document.getElementById("topMenuDropdown")?.classList.remove("open");
+    openSheet(`
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0">📖 Exploding Kittens — Complete Rules</h3>
+        <button type="button" class="btn sm ghost" id="closeGuideTop">✕</button>
+      </div>
+      <div style="font-size:0.83rem;line-height:1.5;max-height:70dvh;overflow-y:auto;padding-right:4px">
+        <h4 style="margin:10px 0 4px;color:#f5d87e">1. Objective & Winning</h4>
+        <p style="margin:0 0 8px">It is Russian roulette with cats. Every player tries not to draw an <b>Exploding Kitten</b>. If you draw one and cannot defuse it, you are eliminated. The <b>last player still alive wins</b>.</p>
+
+        <h4 style="margin:10px 0 4px;color:#f5d87e">2. Your Turn Flow</h4>
+        <ol style="margin:0 0 8px;padding-left:18px">
+          <li><b>Play (Optional):</b> Tap cards in your hand to lift them, then hit <b>Play Card</b> or <b>Pair / Trio</b> as many times as you want.</li>
+          <li><b>Draw to End Turn:</b> Tap the <b>DRAW</b> pile (or wait for any stacked turns to finish). Drawing ends your turn unless an active Attack queued extra turns.</li>
+          <li><b>Stacked Turns:</b> If an Attack gave you 2 turns, you must survive Turn 1 before taking Turn 2 (safe exits like Skip/Attack shift or clear remaining turns).</li>
+        </ol>
+
+        <h4 style="margin:10px 0 4px;color:#f5d87e">3. Card Types & Effects</h4>
+        <ul style="margin:0 0 8px;padding-left:18px">
+          <li><b>💣 Exploding Kitten:</b> Instant elimination unless you play a <b>Defuse</b>.</li>
+          <li><b>🛡️ Defuse:</b> Saves you from an explosion and lets you secretly tuck the Exploding Kitten back anywhere in the draw pile (top = immediate danger, bottom = safest).</li>
+          <li><b>🚫 NOPE:</b> Cancels any action except an Exploding Kitten or a Defuse. Playing a NOPE on a NOPE cancels the NOPE (odd = blocked, even = allowed).</li>
+          <li><b>⚔️ Attack:</b> Ends your turn without drawing and forces the next player to take <b>2 turns</b> (stacks if chained).</li>
+          <li><b>🎯 Targeted Attack:</b> Ends your turn without drawing and forces a chosen opponent to take stacked turns.</li>
+          <li><b>» Skip:</b> Ends your turn immediately without drawing (clears 1 pending turn if under an Attack).</li>
+          <li><b>↓ Draw Bottom:</b> Ends your turn by drawing from the <i>bottom</i> of the deck instead of the top.</li>
+          <li><b>⇄ Shuffle:</b> Randomizes the draw pile—great after a bad peek.</li>
+          <li><b>★ Favor:</b> Forces a chosen opponent to give you 1 card from their hand.</li>
+          <li><b>◉ See the Future:</b> Privately peeks at the top 3 cards of the draw pile without changing their order.</li>
+          <li><b>✨ Alter the Future:</b> Privately peeks at the top 3 cards and lets you drag or use <b>▲ / ▼</b> arrows to reorder them (<b>#1</b> is drawn next).</li>
+          <li><b>🐱 Cat Cards & Feral Cat:</b> Alone they have no action, but combos unlock steals.</li>
+        </ul>
+
+        <h4 style="margin:10px 0 4px;color:#f5d87e">4. Pairs & Trios (Combos)</h4>
+        <ul style="margin:0 0 8px;padding-left:18px">
+          <li><b>2 Matching Cats (Pair):</b> Pick an opponent and steal 1 random card from their hand.</li>
+          <li><b>3 Matching Cards (Trio):</b> Name a specific card type to demand from an opponent (if they don't have it, you get nothing).</li>
+        </ul>
+
+        <h4 style="margin:10px 0 4px;color:#f5d87e">5. NOPE Window & Table Controls</h4>
+        <ul style="margin:0 0 8px;padding-left:18px">
+          <li><b>NOPE / Allow Bar:</b> When someone plays an action, use <b>🚫 NOPE!</b> to contest it or <b>Allow</b> to let it resolve faster.</li>
+          <li><b>Lobby & Host Controls:</b> Hosts can transfer crown (<b>Make Host</b>), add bots, or <b>Kick</b> players. Anyone can exit via <b>Menu → 🚪 Leave Room</b>.</li>
+          <li><b>Bots & Intensity:</b> Choose <b>Casual</b>, <b>Tactical</b>, <b>Shark</b>, <b>Hoarder</b>, or <b>Chaos</b> before starting—bots only use public state and their own hand (no cheating).</li>
+        </ul>
+
+        <h4 style="margin:10px 0 4px;color:#f5d87e">6. Newbie Tips</h4>
+        <ul style="margin:0 0 4px;padding-left:18px">
+          <li>Save <b>NOPE</b> for Attacks, Favors, or big steals—don't burn it on a routine Shuffle.</li>
+          <li>Combine <b>See/Alter the Future</b> with <b>Skip</b>, <b>Draw Bottom</b>, or <b>Attack</b> to dodge bombs.</li>
+          <li>Watch opponent hand sizes before firing a Favor or Pair steal.</li>
+        </ul>
+      </div>
+      <button type="button" class="btn primary" id="closeGuide" style="margin-top:10px;width:100%">Got it</button>
+    `);
+    document.getElementById("closeGuide")?.addEventListener("click", closeSheet);
+    document.getElementById("closeGuideTop")?.addEventListener("click", closeSheet);
   });
 
   document.getElementById("btnCards").addEventListener("click", () => {
@@ -4269,7 +4330,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v89";
+  const BUILD_VER = "v93";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4340,7 +4401,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v89">
+<style id="ek-contrast-override-v93">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -4654,7 +4715,7 @@ new MutationObserver((_, obs) => {
 
 <style id="ek-card-back-unified-v85">
   .ek-card-back, [data-card-back="true"] {
-    background: url('cards/card_back_luxury.jpg') center/cover no-repeat !important;
+    background: url('cards/hero_luxury.jpg') center/cover no-repeat !important;
   }
 </style>
 
@@ -4663,7 +4724,7 @@ new MutationObserver((_, obs) => {
   button.pile.draw,
   #drawBtn.pile.draw {
     background: linear-gradient(180deg, rgba(10, 14, 18, 0.22), rgba(10, 14, 18, 0.62)),
-                url('cards/card_back_luxury.jpg') center / cover no-repeat !important;
+                url('cards/hero_luxury.jpg') center / cover no-repeat !important;
     color: #f7e39c !important;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
     border: 2.5px solid rgba(218, 180, 72, 0.92) !important;
@@ -4675,7 +4736,7 @@ new MutationObserver((_, obs) => {
 </style>
 
 
-<style id="ek-card-back-matte-foil-v89">
+<style id="ek-card-back-matte-foil-v93">
   button.pile.draw,
   #drawBtn.pile.draw,
   .ek-card-back,
@@ -4683,10 +4744,187 @@ new MutationObserver((_, obs) => {
     background:
       radial-gradient(circle at 72% 24%, rgba(255, 236, 172, 0.24), transparent 46%),
       linear-gradient(180deg, rgba(12, 14, 18, 0.14), rgba(12, 14, 18, 0.42)),
-      url('cards/card_back_luxury.jpg') center / cover no-repeat !important;
+      url('cards/hero_luxury.jpg') center / cover no-repeat !important;
     filter: contrast(1.06) saturate(1.08);
   }
 </style>
+
+
+<script id="ek-smart-bot-ai-v92">
+(() => {
+  const HIGH_VALUE_TYPES = new Set([
+    "ATTACK", "TARGETED_ATTACK", "FAVOR", "SHUFFLE", "ALTER_FUTURE", "SEE_FUTURE", "PAIR_STEAL"
+  ]);
+
+  const intensityOf = (bot) => {
+    const sel = document.getElementById("botIntensitySelect")?.value;
+    const style = bot?.botStyle || sel || "tactical";
+    if (style === "casual") return "casual";
+    if (style === "shark") return "shark";
+    if (style === "hoarder") return "hoarder";
+    if (style === "chaos-nope" || style === "chaos") return "chaos";
+    return "tactical";
+  };
+
+  const cardPriority = (c) => {
+    if (!c) return 0;
+    if (c.type === "DEFUSE") return 100;
+    if (c.type === "NOPE") return 85;
+    if (c.type === "SKIP" || c.type === "DRAW_BOTTOM") return 72;
+    if (c.type === "ATTACK" || c.type === "TARGETED_ATTACK") return 68;
+    if (c.type === "ALTER_FUTURE" || c.type === "SEE_FUTURE") return 60;
+    if (c.type === "FAVOR") return 52;
+    if (c.type === "SHUFFLE") return 40;
+    if (c.type === "CAT_FERAL") return 28;
+    return 10;
+  };
+
+  const pickBestTarget = (st, actorId, mode = "largest") => {
+    const foes = (st.players || []).filter(p => p.alive && p.id !== actorId);
+    if (!foes.length) return null;
+    if (mode === "random") return foes[Math.floor(Math.random() * foes.length)];
+    return foes.slice().sort((a, b) => {
+      const ca = (a.hand || []).length;
+      const cb = (b.hand || []).length;
+      if (mode === "smallest") return (ca - cb) || (b.isBot - a.isBot);
+      return (cb - ca) || (b.isBot - a.isBot);
+    })[0];
+  };
+
+  const findPairCards = (hand = []) => {
+    const byType = new Map();
+    for (const c of hand) {
+      if (!c || c.type === "DEFUSE" || c.type === "NOPE") continue;
+      if (!c.type.startsWith("CAT_")) continue;
+      const arr = byType.get(c.type) || [];
+      arr.push(c);
+      byType.set(c.type, arr);
+    }
+    for (const arr of byType.values()) {
+      if (arr.length >= 2) return [arr[0], arr[1]];
+    }
+    return null;
+  };
+
+  const chooseDefuseIndex = (st, bot) => {
+    const deckLen = (st.drawPile || []).length;
+    if (deckLen <= 1) return 0;
+    const mode = intensityOf(bot);
+    const defusesLeft = (bot.hand || []).filter(c => c.type === "DEFUSE").length;
+    const pendingTurns = st.pendingTurns || 1;
+    if (mode === "casual") return Math.floor(Math.random() * (deckLen + 1));
+    if (mode === "chaos") return Math.random() < 0.5 ? 0 : Math.floor(Math.random() * (deckLen + 1));
+    if (pendingTurns > 1 || defusesLeft === 0) {
+      return Math.max(0, Math.min(deckLen, Math.floor(deckLen * 0.72)));
+    }
+    if (mode === "hoarder") return Math.min(deckLen, Math.floor(deckLen * 0.85));
+    return Math.min(deckLen, Math.floor(deckLen * (0.55 + Math.random() * 0.35)));
+  };
+
+  const orderAlterFutureSmart = (cards = [], botStyle = "tactical") => {
+    const ids = cards.map(c => c.id);
+    const mode = intensityOf({ botStyle });
+    if (mode === "casual") return ids.slice().sort(() => Math.random() - 0.5);
+    if (mode === "chaos") return ids.slice().reverse();
+    const copy = cards.slice();
+    copy.sort((a, b) => {
+      const aBomb = a.type === "EXPLODING_KITTEN" ? 1 : 0;
+      const bBomb = b.type === "EXPLODING_KITTEN" ? 1 : 0;
+      if (aBomb !== bBomb) return aBomb - bBomb;
+      if (mode === "hoarder") return cardPriority(b) - cardPriority(a);
+      return cardPriority(a) - cardPriority(b);
+    });
+    return copy.map(c => c.id);
+  };
+
+  window.EKBotAI = {
+    chooseDefuseIndex,
+    orderAlterFutureSmart,
+    pickBestTarget,
+    findPairCards,
+    shouldBotNope(st, bot, act) {
+      if (!st || !bot || !act || !bot.alive) return false;
+      const mode = intensityOf(bot);
+      const nopesInHand = (bot.hand || []).filter(c => c.type === "NOPE").length;
+      if (!nopesInHand) return false;
+      const nopeCount = act.nopeCount || 0;
+      const noped = nopeCount % 2 === 1;
+      const isActor = act.actorId === bot.id;
+      const isTarget = act.targetId === bot.id;
+      if (mode === "casual") return isTarget && Math.random() < 0.25;
+      if (mode === "chaos") return Math.random() < 0.55;
+      if (noped && !isActor) return false;
+      if (mode === "hoarder" && !isTarget && !isActor) return false;
+      if (!isTarget && !isActor && act.type !== "ATTACK" && act.type !== "TARGETED_ATTACK") return false;
+      return HIGH_VALUE_TYPES.has(act.type) || isTarget || isActor;
+    },
+    chooseFavorCardId(bot) {
+      const hand = bot?.hand || [];
+      if (!hand.length) return null;
+      const mode = intensityOf(bot);
+      if (mode === "casual" || mode === "chaos") return hand[Math.floor(Math.random() * hand.length)].id;
+      const sorted = hand.slice().sort((a, b) => cardPriority(a) - cardPriority(b));
+      return sorted[0].id;
+    },
+    decideTurn(st, bot, rules) {
+      const hand = bot?.hand || [];
+      const deckLen = (st.drawPile || []).length;
+      const alive = rules.aliveCount ? rules.aliveCount(st.players) : (st.players || []).filter(p => p.alive).length;
+      const turnsNeeded = st.pendingTurns || 1;
+      const publicRisk = deckLen > 0 ? Math.min(1, (alive * 0.22 + turnsNeeded * 0.25) / Math.max(1, deckLen / 6)) : 0;
+      const mode = intensityOf(bot);
+
+      if (mode === "casual") {
+        if (turnsNeeded > 1) {
+          const exit = hand.find(c => c.type === "SKIP" || c.type === "ATTACK" || c.type === "TARGETED_ATTACK");
+          if (exit && Math.random() < 0.5) return { kind: "PLAY", cardId: exit.id, targetId: pickBestTarget(st, bot.id, "random")?.id || null };
+        }
+        return { kind: "DRAW" };
+      }
+
+      const peekCard = hand.find(c => c.type === "ALTER_FUTURE" || c.type === "SEE_FUTURE");
+      if (peekCard && deckLen >= 2 && (publicRisk >= (mode === "shark" ? 0.3 : 0.45) || mode === "tactical")) {
+        return { kind: "PLAY", cardId: peekCard.id, targetId: null };
+      }
+
+      const pair = findPairCards(hand);
+      const bestStealTarget = pickBestTarget(st, bot.id, "largest");
+      if (pair && bestStealTarget && (bestStealTarget.hand || []).length > 0 && typeof rules.playPair === "function") {
+        if (mode === "shark" || mode === "tactical" || Math.random() < 0.5) {
+          return { kind: "PAIR", cardIds: [pair[0].id, pair[1].id], targetId: bestStealTarget.id };
+        }
+      }
+
+      const riskThreshold = mode === "shark" ? 0.35 : mode === "hoarder" ? 0.72 : 0.55;
+      if (publicRisk >= riskThreshold || turnsNeeded > 1) {
+        const safeExit = hand.find(c => c.type === "SKIP" || c.type === "DRAW_BOTTOM");
+        if (safeExit && (mode !== "hoarder" || turnsNeeded > 1)) {
+          return { kind: "PLAY", cardId: safeExit.id, targetId: null };
+        }
+        const atk = hand.find(c => c.type === "TARGETED_ATTACK" || c.type === "ATTACK");
+        if (atk) {
+          const target = pickBestTarget(st, bot.id, mode === "shark" ? "smallest" : "largest");
+          return { kind: "PLAY", cardId: atk.id, targetId: target?.id || null };
+        }
+      }
+
+      if (publicRisk >= 0.5) {
+        const favor = hand.find(c => c.type === "FAVOR");
+        const target = pickBestTarget(st, bot.id, "largest");
+        if (favor && target && (target.hand || []).length > 0) {
+          return { kind: "PLAY", cardId: favor.id, targetId: target.id };
+        }
+        const shuffle = hand.find(c => c.type === "SHUFFLE");
+        if (shuffle && mode !== "hoarder") {
+          return { kind: "PLAY", cardId: shuffle.id, targetId: null };
+        }
+      }
+
+      return { kind: "DRAW" };
+    }
+  };
+})();
+</script>
 
 </body>
 </html>
