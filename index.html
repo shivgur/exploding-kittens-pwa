@@ -1128,7 +1128,7 @@ html,body{background:radial-gradient(120% 80% at 50% 38%,#1f6f63,#0f3a46 52%,#0d
       <span id="brandTitle" style="color:#fff3c4;-webkit-text-fill-color:#fff3c4;opacity:1;mix-blend-mode:normal;text-shadow:0 1px 3px rgba(0,0,0,0.95)">💣 Exploding Kittens</span>
       <span class="pill" id="modePill">LOCAL</span>
       <span class="pill" id="roomPillTop" style="display:none;background:var(--cyan)">ROOM</span>
-      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v87</span>
+      <span class="pill" id="buildVerPill" style="background:rgba(212,175,55,0.22);color:#f5d87e;border:1px solid rgba(212,175,55,0.45)">v88</span>
     </div>
     <div class="menu-wrap">
       <button type="button" class="btn sm ok" id="btnInstall" style="display:none">Install</button>
@@ -4269,7 +4269,7 @@ new MutationObserver((_, obs) => {
 </script>
 <script>
 (() => {
-  const BUILD_VER = "v87";
+  const BUILD_VER = "v88";
   const verPill = document.getElementById("buildVerPill");
   if (verPill) verPill.textContent = BUILD_VER;
 
@@ -4340,7 +4340,7 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-contrast-override-v87">
+<style id="ek-contrast-override-v88">
   header.topbar .brand,
   header.topbar .brand > span:first-child,
   #appRoot .topbar .brand,
@@ -4596,17 +4596,17 @@ new MutationObserver((_, obs) => {
 })();
 </script>
 
-<style id="ek-alt-order-fix-v84">
+<style id="ek-alt-order-fix-v88">
   .alt-order-row {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-items: stretch !important;
-    overflow-x: visible !important;
+    overflow-x: hidden !important;
     overflow-y: auto !important;
-    max-height: 62dvh !important;
-    padding: 8px 4px 12px 4px !important;
-    gap: 10px !important;
+    max-height: 68dvh !important;
+    padding: 6px 4px 10px 4px !important;
+    gap: 8px !important;
     -webkit-overflow-scrolling: touch;
   }
   .alt-slot {
@@ -4616,16 +4616,26 @@ new MutationObserver((_, obs) => {
     justify-content: space-between !important;
     gap: 10px !important;
     width: 100% !important;
+    min-height: 92px !important;
+    padding: 6px 10px !important;
     flex: 0 0 auto !important;
-    touch-action: none;
+    touch-action: pan-y;
   }
   .alt-slot .ek-card {
+    flex: 0 0 74px !important;
+    width: 74px !important;
+    height: 98px !important;
     margin-left: 0 !important;
     transform: none !important;
-    flex: 0 0 auto;
+    font-size: 0.62rem !important;
+  }
+  .alt-slot .ek-card-art,
+  .alt-slot .ek-card img {
+    max-height: 54px !important;
+    object-fit: cover !important;
   }
   .alt-rank {
-    min-width: 56px;
+    min-width: 54px;
     text-align: left;
   }
   .alt-arrows {
