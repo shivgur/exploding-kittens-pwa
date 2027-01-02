@@ -1,10 +1,10 @@
-const CACHE_NAME = "ek-party-pwa-v81";
+const CACHE_NAME = "ek-party-pwa-v84";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.png",
-  "./cards/alter_future.png", "./cards/attack.png", "./cards/cat_beard.png", "./cards/cat_feral.png", "./cards/cat_potato.png", "./cards/cat_rainbow.png", "./cards/cat_taco.png", "./cards/cat_watermelon.png", "./cards/defuse.png", "./cards/draw_bottom.png", "./cards/exploding_kitten.png", "./cards/favor.png", "./cards/nope.png", "./cards/see_future.png", "./cards/shuffle.png", "./cards/skip.png", "./cards/targeted_attack.png", "./cards/hero_luxury.jpg"
+  "./cards/alter_future.png", "./cards/attack.png", "./cards/cat_beard.png", "./cards/cat_feral.png", "./cards/cat_potato.png", "./cards/cat_rainbow.png", "./cards/cat_taco.png", "./cards/cat_watermelon.png", "./cards/defuse.png", "./cards/draw_bottom.png", "./cards/exploding_kitten.png", "./cards/favor.png", "./cards/nope.png", "./cards/see_future.png", "./cards/shuffle.png", "./cards/skip.png", "./cards/targeted_attack.png", "./cards/hero_luxury.jpg", "./cards/card_back_luxury.jpg"
 ];
 
 self.addEventListener("install", (event) => {
